@@ -5,6 +5,7 @@
 Реализовать информационную систему, которая позволяет взаимодействовать с объектами класса LabWork:
 <details>
 <summary>LabWork</summary>
+
 ```java
 public class LabWork {
     private Integer id; // Поле не может быть null, Значение поля должно быть больше 0, Значение этого поля должно быть уникальным, Значение этого поля должно генерироваться автоматически
@@ -18,20 +19,24 @@ public class LabWork {
     private Person author; // Поле не может быть null
 }
 ```
+
 </details>
 
 <details>
 <summary>Coordinates</summary>
+
 ```java
 public class Coordinates {
     private Long x; // Значение поля должно быть больше -249, Поле не может быть null
     private int y; // Максимальное значение поля: 63
 }
 ```
+
 </details>
 
 <details>
 <summary>Discipline</summary>
+
 ```java
 public class Discipline {
     private String name; // Поле не может быть null, Строка не может быть пустой
@@ -39,10 +44,12 @@ public class Discipline {
     private Long labsCount; // Поле может быть null
 }
 ```
+
 </details>
 
 <details>
 <summary>Person</summary>
+
 ```java
 public class Person {
     private String name; // Поле не может быть null, Строка не может быть пустой
@@ -54,11 +61,13 @@ public class Person {
     private String passportID; // Поле может быть null
 }
 ```
+
 </details>
 
 
 <details>
 <summary>Location</summary>
+
 ```java
 public class Location {
     private float x;
@@ -67,10 +76,12 @@ public class Location {
     private String name; // Поле не может быть null
 }
 ```
+
 </details>
 
 <details>
 <summary>Difficulty</summary>
+
 ```java
 public enum Difficulty {
     VERY_EASY,
@@ -80,10 +91,12 @@ public enum Difficulty {
     TERRIBLE
 }
 ```
+
 </details>
 
 <details>
 <summary>Color</summary>
+
 ```java
 public enum Color {
     GREEN,
@@ -93,6 +106,7 @@ public enum Color {
     ORANGE
 }
 ```
+
 </details>
 
 ## Разработанная система должна удовлетворять следующим требованиям
