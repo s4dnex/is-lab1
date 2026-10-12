@@ -1,0 +1,47 @@
+get:
+  tags: [ Locations ]
+  operationId: listLocations
+  summary: List locations
+  parameters:
+    - $ref: "../../openapi.yaml#/components/parameters/Page"
+    - $ref: "../../openapi.yaml#/components/parameters/Size"
+    - name: sort
+      in: query
+      schema:
+        type: string
+        default: id
+        enum: [ id, x, y, z, name ]
+    - $ref: "../../openapi.yaml#/components/parameters/Order"
+    - name: name
+      in: query
+      description: Exact match on the location name.
+      schema:
+        type: string
+  responses:
+    '200':
+      description: A page of locations.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LocationPage"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+post:
+  tags: [ Locations ]
+  operationId: createLocation
+  summary: Create a location
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/LocationRequest"
+  responses:
+    '201':
+      description: The location was created.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Location"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"

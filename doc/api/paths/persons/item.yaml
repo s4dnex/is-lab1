@@ -1,0 +1,46 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/AuxiliaryId"
+get:
+  tags: [ Persons ]
+  operationId: getPerson
+  summary: Get a person
+  responses:
+    '200':
+      description: The person.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Person"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+put:
+  tags: [ Persons ]
+  operationId: updatePerson
+  summary: Update a person
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/PersonRequest"
+  responses:
+    '200':
+      description: The updated person.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Person"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+delete:
+  tags: [ Persons ]
+  operationId: deletePerson
+  summary: Delete a person
+  description: Every lab work authored by this person is deleted as well.
+  responses:
+    '204':
+      description: The person was deleted.
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"

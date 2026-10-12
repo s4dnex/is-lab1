@@ -1,0 +1,168 @@
+openapi: 3.1.0
+
+info:
+  title: IS Lab 1 API
+  version: 1.0.0
+  description: |
+    - All request and response bodies are represented as JSON (`application/json`).
+    - Errors are reported as problem details (`application/problem+json`).
+    - Collections are paginated, `page` is zero-based.
+    - Filtering is done **by exact match** and is available **only** for columns with string values.
+    - Objects reference auxiliary objects by their identifiers, so an existing
+      auxiliary object can be shared between several objects.
+    - Deletion of objects is cascade, so deleting an object also deletes every object that references it
+      (e.g. deleting a `Person` deletes all `LabWork`s created by that person).
+    - Every successful modification is broadcast to all connected clients through the
+      server-sent events stream at `/api/events`.
+
+servers:
+  - url: http://localhost:8080
+    description: Local
+
+tags:
+  - name: LabWorks
+  - name: Coordinates
+  - name: Disciplines
+  - name: Persons
+  - name: Locations
+  - name: Events
+
+paths:
+  /api/labworks:
+    $ref: "./paths/labworks/collection.yaml"
+
+  /api/labworks/{id}:
+    $ref: "./paths/labworks/item.yaml"
+
+  /api/labworks/{id}/difficulty:
+    $ref: "./paths/labworks/difficulty.yaml"
+
+  /api/labworks/minimal-point-sum:
+    $ref: "./paths/labworks/minimal-point-sum.yaml"
+
+  /api/labworks/max-description:
+    $ref: "./paths/labworks/max-description.yaml"
+
+  /api/coordinates:
+    $ref: "./paths/coordinates/collection.yaml"
+
+  /api/coordinates/{id}:
+    $ref: "./paths/coordinates/item.yaml"
+
+  /api/disciplines:
+    $ref: "./paths/disciplines/collection.yaml"
+
+  /api/disciplines/{id}:
+    $ref: "./paths/disciplines/item.yaml"
+
+  /api/disciplines/{id}/labworks/{labWorkId}:
+    $ref: "./paths/disciplines/labwork.yaml"
+
+  /api/persons:
+    $ref: "./paths/persons/collection.yaml"
+
+  /api/persons/{id}:
+    $ref: "./paths/persons/item.yaml"
+
+  /api/persons/{id}/labworks/count:
+    $ref: "./paths/persons/labworks-count.yaml"
+
+  /api/locations:
+    $ref: "./paths/locations/collection.yaml"
+
+  /api/locations/{id}:
+    $ref: "./paths/locations/item.yaml"
+
+  /api/events:
+    $ref: "./paths/events/stream.yaml"
+
+components:
+  parameters:
+    Page:
+      $ref: "./parameters/Page.yaml"
+
+    Size:
+      $ref: "./parameters/Size.yaml"
+
+    Order:
+      $ref: "./parameters/Order.yaml"
+
+    LabWorkId:
+      $ref: "./parameters/LabWorkId.yaml"
+
+    AuxiliaryId:
+      $ref: "./parameters/AuxiliaryId.yaml"
+
+  responses:
+    BadRequest:
+      $ref: "./responses/BadRequest.yaml"
+
+    NotFound:
+      $ref: "./responses/NotFound.yaml"
+
+  schemas:
+    LabWork:
+      $ref: "./schemas/domain/LabWork.yaml"
+
+    Coordinates:
+      $ref: "./schemas/domain/Coordinates.yaml"
+
+    Discipline:
+      $ref: "./schemas/domain/Discipline.yaml"
+
+    Person:
+      $ref: "./schemas/domain/Person.yaml"
+
+    Location:
+      $ref: "./schemas/domain/Location.yaml"
+
+    Difficulty:
+      $ref: "./schemas/domain/Difficulty.yaml"
+
+    Color:
+      $ref: "./schemas/domain/Color.yaml"
+
+    LabWorkRequest:
+      $ref: "./schemas/request/LabWorkRequest.yaml"
+
+    CoordinatesRequest:
+      $ref: "./schemas/request/CoordinatesRequest.yaml"
+
+    DisciplineRequest:
+      $ref: "./schemas/request/DisciplineRequest.yaml"
+
+    PersonRequest:
+      $ref: "./schemas/request/PersonRequest.yaml"
+
+    LocationRequest:
+      $ref: "./schemas/request/LocationRequest.yaml"
+
+    PageMetadata:
+      $ref: "./schemas/page/PageMetadata.yaml"
+
+    LabWorkPage:
+      $ref: "./schemas/page/LabWorkPage.yaml"
+
+    CoordinatesPage:
+      $ref: "./schemas/page/CoordinatesPage.yaml"
+
+    DisciplinePage:
+      $ref: "./schemas/page/DisciplinePage.yaml"
+
+    PersonPage:
+      $ref: "./schemas/page/PersonPage.yaml"
+
+    LocationPage:
+      $ref: "./schemas/page/LocationPage.yaml"
+
+    DecreaseDifficultyRequest:
+      $ref: "./schemas/request/DecreaseDifficultyRequest.yaml"
+
+    ChangeEvent:
+      $ref: "./schemas/event/ChangeEvent.yaml"
+
+    FieldError:
+      $ref: "./schemas/error/FieldError.yaml"
+
+    Problem:
+      $ref: "./schemas/error/Problem.yaml"

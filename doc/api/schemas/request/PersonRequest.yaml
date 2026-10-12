@@ -1,0 +1,24 @@
+type: object
+required: [ name, eyeColor, hairColor, birthday, weight ]
+properties:
+  name:
+    type: string
+    minLength: 1
+    description: Must contain at least one non-whitespace character.
+  eyeColor:
+    $ref: "../../openapi.yaml#/components/schemas/Color"
+  hairColor:
+    $ref: "../../openapi.yaml#/components/schemas/Color"
+  locationId:
+    type: [ integer, 'null' ]
+    format: int64
+    description: Identifier of an existing location.
+  birthday:
+    type: string
+    format: date
+  weight:
+    type: integer
+    format: int32
+    exclusiveMinimum: 0
+  passportID:
+    type: [ string, 'null' ]

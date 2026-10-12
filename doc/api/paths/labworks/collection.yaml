@@ -1,0 +1,78 @@
+get:
+  tags: [ LabWorks ]
+  operationId: listLabWorks
+  summary: List lab works
+  parameters:
+    - $ref: "../../openapi.yaml#/components/parameters/Page"
+    - $ref: "../../openapi.yaml#/components/parameters/Size"
+    - name: sort
+      in: query
+      description: Column to sort by.
+      schema:
+        type: string
+        default: id
+        enum:
+          - id
+          - name
+          - coordinates.x
+          - coordinates.y
+          - creationDate
+          - description
+          - difficulty
+          - discipline.name
+          - minimalPoint
+          - author.name
+    - $ref: "../../openapi.yaml#/components/parameters/Order"
+    - name: name
+      in: query
+      description: Exact match on the lab work name.
+      schema:
+        type: string
+    - name: description
+      in: query
+      description: Exact match on the description.
+      schema:
+        type: string
+    - name: difficulty
+      in: query
+      description: Exact match on the difficulty.
+      schema:
+        $ref: "../../openapi.yaml#/components/schemas/Difficulty"
+    - name: disciplineName
+      in: query
+      description: Exact match on the name of the linked discipline.
+      schema:
+        type: string
+    - name: authorName
+      in: query
+      description: Exact match on the name of the author.
+      schema:
+        type: string
+  responses:
+    '200':
+      description: A page of lab works.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWorkPage"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+post:
+  tags: [ LabWorks ]
+  operationId: createLabWork
+  summary: Create a lab work
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/LabWorkRequest"
+  responses:
+    '201':
+      description: The lab work was created.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWork"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"

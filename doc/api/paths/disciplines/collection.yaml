@@ -1,0 +1,47 @@
+get:
+  tags: [ Disciplines ]
+  operationId: listDisciplines
+  summary: List disciplines
+  parameters:
+    - $ref: "../../openapi.yaml#/components/parameters/Page"
+    - $ref: "../../openapi.yaml#/components/parameters/Size"
+    - name: sort
+      in: query
+      schema:
+        type: string
+        default: id
+        enum: [ id, name, selfStudyHours, labsCount ]
+    - $ref: "../../openapi.yaml#/components/parameters/Order"
+    - name: name
+      in: query
+      description: Exact match on the discipline name.
+      schema:
+        type: string
+  responses:
+    '200':
+      description: A page of disciplines.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/DisciplinePage"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+post:
+  tags: [ Disciplines ]
+  operationId: createDiscipline
+  summary: Create a discipline
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/DisciplineRequest"
+  responses:
+    '201':
+      description: The discipline was created.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Discipline"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"

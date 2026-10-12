@@ -1,0 +1,42 @@
+get:
+  tags: [ Coordinates ]
+  operationId: listCoordinates
+  summary: List coordinates
+  parameters:
+    - $ref: "../../openapi.yaml#/components/parameters/Page"
+    - $ref: "../../openapi.yaml#/components/parameters/Size"
+    - name: sort
+      in: query
+      schema:
+        type: string
+        default: id
+        enum: [ id, x, y ]
+    - $ref: "../../openapi.yaml#/components/parameters/Order"
+  responses:
+    '200':
+      description: A page of coordinates.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/CoordinatesPage"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+post:
+  tags: [ Coordinates ]
+  operationId: createCoordinates
+  summary: Create coordinates
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/CoordinatesRequest"
+  responses:
+    '201':
+      description: The coordinates were created.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Coordinates"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"

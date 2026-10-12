@@ -1,0 +1,20 @@
+get:
+  tags: [ LabWorks ]
+  operationId: getLabWorkWithMaxDescription
+  summary: A lab work whose `description` is the maximum one
+  description: |
+    Descriptions are compared as strings. If several lab works share the maximum
+    description, any one of them is returned. Lab works without a description are ignored.
+  responses:
+    '200':
+      description: The lab work.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWork"
+    '404':
+      description: No lab work has a description.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Problem"

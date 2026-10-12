@@ -1,0 +1,30 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/AuxiliaryId"
+  - name: labWorkId
+    in: path
+    required: true
+    description: Identifier of the lab work.
+    schema:
+      type: integer
+      format: int32
+      minimum: 1
+put:
+  tags: [ Disciplines ]
+  operationId: addLabWorkToDiscipline
+  summary: Add a lab work to the programme of a discipline
+  description: If the lab work belonged to another discipline, it is moved to this one.
+  responses:
+    '200':
+      description: The lab work, now linked to the discipline.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWork"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+    '409':
+      description: The lab work already belongs to this discipline.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Problem"

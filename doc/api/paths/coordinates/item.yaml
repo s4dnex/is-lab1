@@ -1,0 +1,46 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/AuxiliaryId"
+get:
+  tags: [ Coordinates ]
+  operationId: getCoordinates
+  summary: Get coordinates
+  responses:
+    '200':
+      description: The coordinates.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Coordinates"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+put:
+  tags: [ Coordinates ]
+  operationId: updateCoordinates
+  summary: Update coordinates
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/CoordinatesRequest"
+  responses:
+    '200':
+      description: The updated coordinates.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Coordinates"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+delete:
+  tags: [ Coordinates ]
+  operationId: deleteCoordinates
+  summary: Delete coordinates
+  description: Every lab work located at these coordinates is deleted as well.
+  responses:
+    '204':
+      description: The coordinates were deleted.
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"

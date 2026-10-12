@@ -1,0 +1,75 @@
+get:
+  tags: [ Persons ]
+  operationId: listPersons
+  summary: List persons
+  parameters:
+    - $ref: "../../openapi.yaml#/components/parameters/Page"
+    - $ref: "../../openapi.yaml#/components/parameters/Size"
+    - name: sort
+      in: query
+      schema:
+        type: string
+        default: id
+        enum:
+          - id
+          - name
+          - eyeColor
+          - hairColor
+          - location.name
+          - birthday
+          - weight
+          - passportID
+    - $ref: "../../openapi.yaml#/components/parameters/Order"
+    - name: name
+      in: query
+      description: Exact match on the person name.
+      schema:
+        type: string
+    - name: eyeColor
+      in: query
+      description: Exact match on the eye color.
+      schema:
+        $ref: "../../openapi.yaml#/components/schemas/Color"
+    - name: hairColor
+      in: query
+      description: Exact match on the hair color.
+      schema:
+        $ref: "../../openapi.yaml#/components/schemas/Color"
+    - name: locationName
+      in: query
+      description: Exact match on the name of the linked location.
+      schema:
+        type: string
+    - name: passportID
+      in: query
+      description: Exact match on the passport identifier.
+      schema:
+        type: string
+  responses:
+    '200':
+      description: A page of persons.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/PersonPage"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+post:
+  tags: [ Persons ]
+  operationId: createPerson
+  summary: Create a person
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/PersonRequest"
+  responses:
+    '201':
+      description: The person was created.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Person"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"

@@ -1,0 +1,8 @@
+type: object
+required: [ steps ]
+properties:
+  steps:
+    type: integer
+    format: int32
+    minimum: 1
+    description: Number of steps to lower the difficulty by.

@@ -1,0 +1,33 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/LabWorkId"
+patch:
+  tags: [ LabWorks ]
+  operationId: decreaseLabWorkDifficulty
+  summary: Lower the difficulty of a lab work by a number of steps
+  description: |
+    Difficulties are ordered as declared: `VERY_EASY` < `IMPOSSIBLE` < `INSANE` <
+    `HOPELESS` < `TERRIBLE`. One step moves the lab work to the previous value.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/DecreaseDifficultyRequest"
+  responses:
+    '200':
+      description: The lab work with the lowered difficulty.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWork"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+    '409':
+      description: |
+        The lab work has no difficulty, or its difficulty cannot be lowered by that many steps.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Problem"

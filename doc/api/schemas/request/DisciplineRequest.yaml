@@ -1,0 +1,13 @@
+type: object
+required: [ name, selfStudyHours ]
+properties:
+  name:
+    type: string
+    minLength: 1
+    description: Must contain at least one non-whitespace character.
+  selfStudyHours:
+    type: integer
+    format: int64
+  labsCount:
+    type: [ integer, 'null' ]
+    format: int64

@@ -1,0 +1,11 @@
+description: The object does not exist.
+content:
+  application/problem+json:
+    schema:
+      $ref: "../openapi.yaml#/components/schemas/Problem"
+    example:
+      type: about:blank
+      title: Not Found
+      status: 404
+      detail: Лабораторная работа с идентификатором 42 не найдена
+      instance: /api/labworks/42

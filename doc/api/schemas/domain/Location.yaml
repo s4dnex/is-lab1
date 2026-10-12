@@ -1,0 +1,18 @@
+type: object
+required: [ id, x, y, z, name ]
+properties:
+  id:
+    type: integer
+    format: int64
+  x:
+    type: number
+    format: float
+  y:
+    type: number
+    format: float
+  z:
+    type: number
+    format: float
+  name:
+    type: string
+    description: May be empty.

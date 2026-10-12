@@ -1,0 +1,26 @@
+type: object
+required: [ id, name, eyeColor, hairColor, location, birthday, weight, passportID ]
+properties:
+  id:
+    type: integer
+    format: int64
+  name:
+    type: string
+    minLength: 1
+  eyeColor:
+    $ref: "../../openapi.yaml#/components/schemas/Color"
+  hairColor:
+    $ref: "../../openapi.yaml#/components/schemas/Color"
+  location:
+    oneOf:
+      - $ref: "../../openapi.yaml#/components/schemas/Location"
+      - type: "null"
+  birthday:
+    type: string
+    format: date
+  weight:
+    type: integer
+    format: int32
+    exclusiveMinimum: 0
+  passportID:
+    type: [ string, "null" ]

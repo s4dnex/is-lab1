@@ -1,0 +1,48 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/AuxiliaryId"
+get:
+  tags: [ Locations ]
+  operationId: getLocation
+  summary: Get a location
+  responses:
+    '200':
+      description: The location.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Location"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+put:
+  tags: [ Locations ]
+  operationId: updateLocation
+  summary: Update a location
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/LocationRequest"
+  responses:
+    '200':
+      description: The updated location.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/Location"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+delete:
+  tags: [ Locations ]
+  operationId: deleteLocation
+  summary: Delete a location
+  description: |
+    Every person living at this location is deleted as well, together with the lab works
+    authored by those persons.
+  responses:
+    '204':
+      description: The location was deleted.
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"

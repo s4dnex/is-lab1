@@ -1,0 +1,20 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/AuxiliaryId"
+get:
+  tags: [ Persons ]
+  operationId: countLabWorksByAuthor
+  summary: Number of lab works written by a person
+  responses:
+    '200':
+      description: The number of lab works.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ count ]
+            properties:
+              count:
+                type: integer
+                format: int64
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"

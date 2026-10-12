@@ -1,0 +1,3 @@
+type: string
+description: Difficulty of a lab work, listed from the lowest to the highest.
+enum: [ VERY_EASY, IMPOSSIBLE, INSANE, HOPELESS, TERRIBLE ]

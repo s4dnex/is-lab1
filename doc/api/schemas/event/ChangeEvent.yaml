@@ -1,0 +1,13 @@
+type: object
+description: Payload of a `change` event of the `/api/events` stream.
+required: [ entity, action, id ]
+properties:
+  entity:
+    type: string
+    enum: [ LAB_WORK, COORDINATES, DISCIPLINE, PERSON, LOCATION ]
+  action:
+    type: string
+    enum: [ CREATED, UPDATED, DELETED ]
+  id:
+    type: integer
+    format: int64

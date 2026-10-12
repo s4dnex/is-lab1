@@ -1,0 +1,16 @@
+get:
+  tags: [ LabWorks ]
+  operationId: getMinimalPointSum
+  summary: Sum of `minimalPoint` over all lab works
+  responses:
+    '200':
+      description: The sum (`0` when there are no lab works).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ sum ]
+            properties:
+              sum:
+                type: number
+                format: double

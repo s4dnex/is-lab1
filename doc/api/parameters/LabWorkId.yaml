@@ -1,0 +1,8 @@
+name: id
+in: path
+required: true
+description: Identifier of the lab work.
+schema:
+  type: integer
+  format: int32
+  minimum: 1

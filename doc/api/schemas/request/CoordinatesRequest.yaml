@@ -1,0 +1,11 @@
+type: object
+required: [ x, y ]
+properties:
+  x:
+    type: integer
+    format: int64
+    exclusiveMinimum: -249
+  y:
+    type: integer
+    format: int32
+    maximum: 63

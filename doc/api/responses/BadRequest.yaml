@@ -1,0 +1,14 @@
+description: The request is malformed or failed validation.
+content:
+  application/problem+json:
+    schema:
+      $ref: "../openapi.yaml#/components/schemas/Problem"
+    example:
+      type: about:blank
+      title: Bad Request
+      status: 400
+      detail: Запрос содержит некорректные данные
+      instance: /api/labworks
+      errors:
+        - field: minimalPoint
+          message: должно быть больше 0

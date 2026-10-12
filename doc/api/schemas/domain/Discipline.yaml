@@ -1,0 +1,15 @@
+type: object
+required: [ id, name, selfStudyHours, labsCount ]
+properties:
+  id:
+    type: integer
+    format: int64
+  name:
+    type: string
+    minLength: 1
+  selfStudyHours:
+    type: integer
+    format: int64
+  labsCount:
+    type: [ integer, "null" ]
+    format: int64

@@ -1,0 +1,29 @@
+type: object
+required: [ name, coordinatesId, minimalPoint, authorId ]
+properties:
+  name:
+    type: string
+    minLength: 1
+    description: Must contain at least one non-whitespace character.
+  coordinatesId:
+    type: integer
+    format: int64
+    description: Identifier of existing coordinates.
+  description:
+    type: [ string, 'null' ]
+  difficulty:
+    oneOf:
+      - $ref: "../../openapi.yaml#/components/schemas/Difficulty"
+      - type: 'null'
+  disciplineId:
+    type: [ integer, 'null' ]
+    format: int64
+    description: Identifier of an existing discipline.
+  minimalPoint:
+    type: number
+    format: double
+    exclusiveMinimum: 0
+  authorId:
+    type: integer
+    format: int64
+    description: Identifier of an existing person.

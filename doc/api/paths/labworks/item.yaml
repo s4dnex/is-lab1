@@ -1,0 +1,46 @@
+parameters:
+  - $ref: "../../openapi.yaml#/components/parameters/LabWorkId"
+get:
+  tags: [ LabWorks ]
+  operationId: getLabWork
+  summary: Get a lab work together with its linked objects
+  responses:
+    '200':
+      description: The lab work.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWork"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+put:
+  tags: [ LabWorks ]
+  operationId: updateLabWork
+  summary: Replace the attributes of a lab work
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../../openapi.yaml#/components/schemas/LabWorkRequest"
+  responses:
+    '200':
+      description: The updated lab work.
+      content:
+        application/json:
+          schema:
+            $ref: "../../openapi.yaml#/components/schemas/LabWork"
+    '400':
+      $ref: "../../openapi.yaml#/components/responses/BadRequest"
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
+delete:
+  tags: [ LabWorks ]
+  operationId: deleteLabWork
+  summary: Delete a lab work
+  description: Linked auxiliary objects are kept, since they may be shared with other lab works.
+  responses:
+    '204':
+      description: The lab work was deleted.
+    '404':
+      $ref: "../../openapi.yaml#/components/responses/NotFound"
