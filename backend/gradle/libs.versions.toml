@@ -1,0 +1,12 @@
+[versions]
+java = "21"
+spring-boot = "4.1.1"
+eclipse-link = "5.0.1"
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+
+[libraries]
+eclipse-link = { group = "org.eclipse.persistence", name = "jpa", version.ref = "eclipse-link" }
+
+[bundles]
