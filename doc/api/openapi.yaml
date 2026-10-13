@@ -155,9 +155,6 @@ components:
     LocationPage:
       $ref: "./schemas/page/LocationPage.yaml"
 
-    DecreaseDifficultyRequest:
-      $ref: "./schemas/request/DecreaseDifficultyRequest.yaml"
-
     ChangeEvent:
       $ref: "./schemas/event/ChangeEvent.yaml"
 

@@ -12,7 +12,14 @@ patch:
     content:
       application/json:
         schema:
-          $ref: "../../openapi.yaml#/components/schemas/DecreaseDifficultyRequest"
+          type: object
+          required: [ steps ]
+          properties:
+            steps:
+              type: integer
+              format: int32
+              minimum: 1
+              description: Number of steps to lower the difficulty by.
   responses:
     '200':
       description: The lab work with the lowered difficulty.
