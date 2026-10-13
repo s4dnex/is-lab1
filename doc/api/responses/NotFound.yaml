@@ -7,5 +7,5 @@ content:
       type: about:blank
       title: Not Found
       status: 404
-      detail: Лабораторная работа с идентификатором 42 не найдена
+      detail: Lab work with id 42 was not found
       instance: /api/labworks/42

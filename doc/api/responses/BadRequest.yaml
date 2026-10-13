@@ -7,8 +7,8 @@ content:
       type: about:blank
       title: Bad Request
       status: 400
-      detail: Запрос содержит некорректные данные
+      detail: Request contains invalid data
       instance: /api/labworks
       errors:
         - field: minimalPoint
-          message: должно быть больше 0
+          message: Must be greater than 0
