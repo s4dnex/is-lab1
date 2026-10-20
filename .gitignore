@@ -174,6 +174,10 @@ AGENTS.md
 CLAUDE.local.md
 .claude/
 
+# Impeccable (design skill): critiques, sketches, screenshots and caches
+.impeccable/
+.taste-skill/
+
 # Gemini CLI
 gemini-debug.log
 .gemini-clipboard/
