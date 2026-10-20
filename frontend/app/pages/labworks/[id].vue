@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LabWork } from '~/types/api'
 
-// One lab work found by its ID, shown as a pass together with the objects linked to it.
+// One labwork found by its ID, shown as a pass together with the objects linked to it.
 const route = useRoute()
 const { api } = useApi()
 const { isOwn } = useOwnActions()
@@ -30,7 +30,7 @@ async function load() {
   }
 }
 
-// Another user may change or delete the lab work or the objects linked to it.
+// Another user may change or delete the labwork or the objects linked to it.
 useChangeEvents((events) => {
   const removal = events.find(event => event.entity === 'LAB_WORK' && String(event.id) === id && event.action === 'DELETED')
   if (removal && labWork.value) {
@@ -47,7 +47,7 @@ useChangeEvents((events) => {
 })
 onMounted(load)
 
-useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Lab works` : 'Lab work' }))
+useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Labworks` : 'Labwork' }))
 </script>
 
 <template>
@@ -61,7 +61,7 @@ useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Lab works` : '
         to="/"
       >
         <AppIcon name="chevron-left" />
-        All lab works
+        All labworks
       </NuxtLink>
     </nav>
 
@@ -70,7 +70,7 @@ useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Lab works` : '
       class="board__state"
     >
       <p class="muted">
-        Loading lab work #{{ id }}…
+        Loading labwork #{{ id }}…
       </p>
     </div>
 
@@ -87,7 +87,7 @@ useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Lab works` : '
         class="button"
         to="/"
       >
-        Back to all lab works
+        Back to all labworks
       </NuxtLink>
     </div>
 
@@ -102,7 +102,7 @@ useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Lab works` : '
           class="button button--primary"
           @click="formOpen = true"
         >
-          Edit lab work
+          Edit labwork
         </button>
         <button
           class="button button--danger-quiet"

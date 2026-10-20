@@ -9,7 +9,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Lab works',
+      title: 'Labworks',
       htmlAttrs: { lang: 'en' },
       meta: [{ name: 'theme-color', content: '#0e1012' }],
       // The fonts are served by the application itself (public/fonts), so the interface looks

@@ -108,7 +108,7 @@ function define<T extends Row>(def: EntityDef<T>): EntityDef {
 
 function workSegment(work: LabWork): Segment {
   return {
-    title: 'Lab work',
+    title: 'Labwork',
     id: work.id,
     link: `/labworks/${work.id}`,
     pairs: [
@@ -179,7 +179,7 @@ function disciplineSegment(discipline: Discipline | null): Segment {
   }
 }
 
-/** Lab works that point at the object through `pick`. */
+/** Labworks that point at the object through `pick`. */
 async function worksOf(load: Loader, pick: (work: LabWork) => number | undefined, ids: Set<number>) {
   const works = (await load('labworks')) as LabWork[]
   return works.filter((work) => {
@@ -193,8 +193,8 @@ export const entities: Record<EntityKey, EntityDef> = {
     key: 'labworks',
     event: 'LAB_WORK',
     path: '/api/labworks',
-    singular: 'Lab work',
-    plural: 'Lab works',
+    singular: 'Labwork',
+    plural: 'Labworks',
     name: row => row.name,
     columns: [
       { label: 'ID', value: row => row.id, sort: 'id', mono: true, sticky: true },
@@ -385,7 +385,7 @@ export const entities: Record<EntityKey, EntityDef> = {
     ],
     reloadOn: ['LOCATION'],
     segments: row => [{ ...locationSegment(row, 'Location'), link: undefined }],
-    // A person living at the location is deleted, and so are the lab works of that person.
+    // A person living at the location is deleted, and so are the labworks of that person.
     cascade: async (id, load) => {
       const persons = ((await load('persons')) as Person[]).filter(person => person.location?.id === id)
       const works = await worksOf(load, work => work.author.id, new Set(persons.map(person => person.id)))
@@ -402,7 +402,7 @@ export function entityOf(type: EntityType): EntityDef {
   return Object.values(entities).find(def => def.event === type)!
 }
 
-/** "Lab work #4 · Parcel tracking" */
+/** "Labwork #4 · Parcel tracking" */
 export function titleOf(def: EntityDef, row: Row): string {
   const name = def.name(row)
   return name ? `${def.singular} #${row.id} · ${name}` : `${def.singular} #${row.id}`

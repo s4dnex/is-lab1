@@ -2,6 +2,7 @@
 import type { EntityKey, Row } from '~/utils/entities'
 
 // A select filled with the objects of one kind that already exist on the server.
+// The default slot is the tip of the field, shown next to the select.
 const props = defineProps<{
   entity: EntityKey
   /** Text of the empty option. */
@@ -9,6 +10,7 @@ const props = defineProps<{
   /** Replaces the default name of an object. */
   label?: (row: Row) => string
   invalid?: boolean
+  required?: boolean
   describedby?: string
   id?: string
 }>()
@@ -51,24 +53,28 @@ onMounted(load)
 </script>
 
 <template>
-  <select
-    :id="id"
-    v-model="value"
-    class="input"
-    :aria-invalid="invalid"
-    :aria-describedby="describedby"
-  >
-    <option value="">
-      {{ placeholder }}
-    </option>
-    <option
-      v-for="option in options"
-      :key="option.id"
-      :value="String(option.id)"
+  <div class="field__control">
+    <select
+      :id="id"
+      v-model="value"
+      class="input"
+      :aria-invalid="invalid"
+      :aria-required="required"
+      :aria-describedby="describedby"
     >
-      {{ (label ?? (row => optionLabel(def, row)))(option) }}
-    </option>
-  </select>
+      <option value="">
+        {{ placeholder }}
+      </option>
+      <option
+        v-for="option in options"
+        :key="option.id"
+        :value="String(option.id)"
+      >
+        {{ (label ?? (row => optionLabel(def, row)))(option) }}
+      </option>
+    </select>
+    <slot />
+  </div>
   <p
     v-if="vanished"
     class="field__note field__note--change"

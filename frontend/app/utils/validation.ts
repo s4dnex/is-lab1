@@ -19,7 +19,10 @@ function signed(value: number): string {
   return String(value).replace('-', '−')
 }
 
-/** The rule of a field, shown under it before anything is typed. */
+/**
+ * The rules of a field besides being required (that is marked by an asterisk), shown in a tip
+ * while the field is hovered or focused. Empty when the field has no other rules.
+ */
 export function ruleHint(field: FieldDef): string {
   const parts: string[] = []
   if (field.type === 'integer') {
@@ -34,15 +37,13 @@ export function ruleHint(field: FieldDef): string {
   if (field.max !== undefined) {
     parts.push(`at most ${signed(field.max)}`)
   }
-  let rule = parts.join(', ')
-  if (field.required) {
-    const what = field.type === 'text' || field.type === 'textarea' ? 'Required, not blank' : 'Required'
-    rule = rule ? `${rule}. ${what}` : what
+  if (field.required && (field.type === 'text' || field.type === 'textarea')) {
+    parts.push(parts.length > 0 ? 'not blank' : 'Must not be blank')
   }
-  else {
-    rule = rule ? `${rule}. Optional` : 'Optional'
+  if (parts.length === 0) {
+    return ''
   }
-  return `${rule}.`
+  return `${parts.join(', ')}.${field.type === 'number' ? ' For example, 12.5.' : ''}`
 }
 
 /**

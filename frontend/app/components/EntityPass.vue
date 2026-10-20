@@ -84,7 +84,7 @@ useChangeEvents(loadDependents)
 function dependentsTitle(group: CascadeGroup): string {
   const plural = entities[group.entity].plural
   if (props.entity === 'locations') {
-    return group.entity === 'persons' ? 'Persons living here' : 'Their lab works'
+    return group.entity === 'persons' ? 'Persons living here' : 'Their labworks'
   }
   return props.entity === 'persons' ? `${plural} by this person` : `${plural} linked here`
 }
@@ -174,7 +174,7 @@ function show(value: string | number | null): string {
         :class="{ 'is-changed': changed.has(`${segment.title}/note`) }"
       >
         <span class="pass__note-label">Description</span>
-        {{ segment.note || 'No description.' }}
+        <span class="multiline">{{ segment.note || 'No description.' }}</span>
       </p>
     </section>
 

@@ -1,6 +1,6 @@
 ---
-name: is-lab1 Lab Works
-description: A live gate board of lab works with each object read as a segmented boarding pass, in the dark.
+name: is-lab1 Labworks
+description: A live gate board of labworks with each object read as a segmented boarding pass, in the dark.
 colors:
   ground: "#0e1012"
   panel: "#16191c"
@@ -202,7 +202,7 @@ components:
     padding: "0.75rem 0.875rem"
 ---
 
-# Design System: is-lab1 Lab Works
+# Design System: is-lab1 Labworks
 
 ## Overview
 
@@ -327,16 +327,17 @@ Quiet, compact and tactile, with a 1px press.
 - **Ready:** the default button with an ink border. Apply filters uses it when the draft differs from the applied filters.
 - **Disabled:** a panel fill, hairline border and faint text, with no press.
 - **Icon button:** 2rem square, transparent, steel; on hover it takes a raised fill and ink. Used to close dialogs and toasts.
-- **Text actions:** row actions (View, Edit, Delete) are steel text links that turn ink on hover; Delete turns rose. Inline links are ink, underlined in the perforation colour at a 0.2em offset.
+- **Text actions:** row actions (Delete, plus View on phones) are steel text links that turn ink on hover; Delete turns rose. A click on a row shows the object in the pass (the ID cell is its keyboard button); a double click opens the edit window, so the row has no Edit link. Create buttons read just "New" in a page head and "Create" in an empty state and a dialog footer. Inline links are ink, underlined in the perforation colour at a 0.2em offset.
 
 ### Inputs / Fields
-- **Style:** a ground fill (darker than the panel it sits on), a 1px control-line border, 6px radius, 2.25rem tall. Placeholders are faint and the caret is amber. Selects use a custom steel chevron.
+- **Style:** a ground fill (darker than the panel it sits on), a 1px control-line border, 6px radius, 2.25rem tall. Placeholders are faint and the caret is ink. Selects use a custom steel chevron.
 - **Hover / Focus:** the border turns steel on hover. Focus shows the global 2px ink outline at a 2px offset. A filter that holds a value keeps an ink border.
 - **Error:** a rose border, rose-ground fill, and a caption-size rose message underneath that names the field and the rule ("Minimal point must be a number, e.g. 12.5."). The dialog footer counts what is wrong ("2 fields need a fix.").
-- **Hints:** every field states its rule up front in steel caption text under the input ("Required.", "Optional.", "Required, not blank."). If the edited object changed in another window, an amber note appears under the field.
+- **Required:** a rose asterisk right after the label of every required field (`aria-required` on the input). Optional fields carry no mark.
+- **Tips:** the other rules of a field ("Whole number, greater than −249.", "Number, greater than 0. For example, 12.5.", "Must not be blank.") sit in a tip under the input: raised fill, perforation border, 6px radius, soft shadow, ink caption text. It appears while the input is hovered or focused (after 120ms) and is linked to the input with `aria-describedby`. A field with no rule beyond being required has no tip. If the edited object changed in another window, an amber note appears under the field.
 
 ### Navigation
-A sticky top bar of text tabs: 3.25rem tall, steel UI text at weight 500. Hover turns a tab ink. The active tab is ink at weight 600 with a 2px ink underline drawn as an inset shadow. The live status sits on the right: an ink dot with "Live · synced 17:46" in steel. When the connection drops, the dot becomes a rose ring and the text reads "Offline · reconnecting". On phones the tab strip scrolls and fades at its right edge, and only the dot remains.
+A sticky top bar of text tabs: 3.25rem tall, steel UI text at weight 500. Hover turns a tab ink. The active tab is ink at weight 600 with a 2px ink underline drawn as an inset shadow. The live status sits on the right: an ink dot with "Live · synced 17:46" in steel. While connected, a thin ink ring keeps leaving the dot (2.4s cycle) to show the board is listening. When the connection drops, the dot becomes a static rose ring and the text reads "Offline · reconnecting". On phones the tab strip scrolls and fades at its right edge, and only the dot remains.
 
 ### Board (table)
 A real table on a 10px slate panel. Column heads use the uppercase label style in steel, have a perforation line beneath them and sort with a chevron pair. Cells are UI type, and numbers are mono and right-aligned. ID and Name are pinned when the board scrolls sideways. Rows are 2.875rem tall with hairline dividers. Hover and selection lift a row to raised slate, and the selected row's ID turns ink and bold. A **lit row** has an amber-ground background, bold amber text in its changed cells, and an amber note line underneath ("Edited in another window · 17:46"). A **gone row** is faint and struck through, with a rose note underneath naming the cause ("Deleted with Person #9 · Temp Author in another window · 17:46"). Moved rows slide to their new rank (240ms).
@@ -368,12 +369,13 @@ A ground-colour well (6px radius) that holds the value in pass-title type, or mo
 - **Do** divide the parts of one object with a dashed `perforation` line and edge notches, and divide independent rows and cells with a solid `rule` hairline.
 - **Do** use 6px corners on controls and 10px on containers, with 1px borders throughout.
 - **Do** keep a changed row lit until the pointer or focus reaches it, and leave a deleted row in place, struck through, with a note naming its cause.
-- **Do** state each field's rule under the field before the user types, and name the field and rule in the error.
-- **Do** keep motion between 80 and 240ms on the `cubic-bezier(0.16, 1, 0.3, 1)` ease, use it only for state, and collapse it under reduced motion.
+- **Do** mark required fields with a rose asterisk, keep the other rules in the hover/focus tip, and name the field and rule in the error.
+- **Do** keep motion between 80 and 240ms on the `cubic-bezier(0.16, 1, 0.3, 1)` ease, use it only for state (the one loop is the live ring), and collapse it under reduced motion.
 
 ### Don't:
 - **Don't** add a decorative accent colour, a green "online" state or a coloured primary button; the accent is ink.
 - **Don't** put shadows on anything that sits on the page. Only dialogs and toasts float.
+- **Don't** take away column resizing: every column head but ID has a handle on its right edge (drag, arrow keys, double-click resets), and the widths are kept per table in the browser.
 - **Don't** turn the board into cards above 600px. Between 600 and 1100px it scrolls sideways with ID and Name pinned.
 - **Don't** use uppercase for headings, buttons or sentences. It belongs only to small structural labels.
 - **Don't** load fonts from an external host. Both faces are served from `/fonts`.

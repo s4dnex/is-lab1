@@ -37,7 +37,7 @@ shows that each requirement is met.
 
 ## Capabilities and Constraints
 
-- Main screen: a table of lab works, one column per attribute, with pagination, full-match filtering and sorting by
+- Main screen: a table of labworks, one column per attribute, with pagination, full-match filtering and sorting by
   string columns.
 - Create, view by id (with related objects), update and delete, each in its own window; updates open in a separate
   dialog, reachable from the table and from the object view.

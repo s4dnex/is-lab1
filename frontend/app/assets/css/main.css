@@ -229,10 +229,34 @@ textarea {
 }
 
 .live__dot {
+  position: relative;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: var(--ink);
+}
+
+/* While the connection is up, a ring keeps leaving the dot: the board is listening. */
+.live:not(.live--off) .live__dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  animation: live-ping 2.4s var(--ease) infinite;
+}
+
+@keyframes live-ping {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.75);
+  }
 }
 
 .live--off {
@@ -484,13 +508,59 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
   font-weight: 550;
 }
 
-.field__hint,
+.field__required {
+  margin-left: 0.1875rem;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* The input and its tip: the rules of the field, shown while the input is hovered or focused. */
+.field__control {
+  position: relative;
+  display: grid;
+}
+
+.field__tip {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 4;
+  width: max-content;
+  max-width: max(100%, 16rem);
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--perforation);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition:
+    opacity 140ms var(--ease),
+    transform 140ms var(--ease),
+    visibility 0s linear 140ms;
+}
+
+.field__control:hover > .field__tip,
+.field__control:focus-within > .field__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 140ms var(--ease) 120ms,
+    transform 140ms var(--ease) 120ms,
+    visibility 0s linear 120ms;
+}
+
 .field__error,
 .field__note {
   font-size: var(--text-sm);
 }
 
-.field__hint,
 .field__note {
   color: var(--steel);
 }
@@ -583,6 +653,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
 }
 
 .table th {
+  position: relative;
   height: 2.75rem;
   border-bottom: 1px solid var(--perforation);
   color: var(--steel);
@@ -624,6 +695,59 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
 
 .table td.fill {
   color: var(--steel);
+}
+
+/* A column resized by the user keeps its width; what does not fit is cut. */
+.table th.is-sized,
+.table td.is-sized {
+  width: var(--column-width);
+  min-width: var(--column-width);
+  max-width: var(--column-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The handle on the right edge of a column head that changes the width of the column. */
+.col-resize {
+  position: absolute;
+  top: 0;
+  right: -0.3125rem;
+  bottom: 0;
+  z-index: 2;
+  width: 0.625rem;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.col-resize::after {
+  content: '';
+  position: absolute;
+  top: 0.625rem;
+  bottom: 0.625rem;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--perforation);
+  opacity: 0;
+  transition: opacity 120ms var(--ease);
+}
+
+.table thead tr:hover .col-resize::after {
+  opacity: 1;
+}
+
+.col-resize:hover::after,
+.col-resize:active::after,
+.col-resize:focus-visible::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  left: calc(50% - 1px);
+  background: var(--ink);
+  opacity: 1;
+}
+
+.col-resize:focus-visible {
+  outline: none;
 }
 
 /* ID and name stay in place when a narrow board is scrolled sideways. */
@@ -1006,6 +1130,22 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
 .pass__list {
   display: grid;
   gap: 0.375rem;
+}
+
+/* Text typed on several lines keeps its lines. */
+.multiline {
+  white-space: pre-line;
+}
+
+/* Names come from users and may be one long word: they break anywhere rather than stick out. */
+.pass__list li,
+.pass__note,
+.cascade__list li,
+.result,
+.row-note__text,
+.field__note {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pass__list .link {
@@ -1691,7 +1831,12 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   }
 
+  .col-resize {
+    display: none;
+  }
+
   .table td,
+  .table td.is-sized,
   .table .sticky,
   .table .sticky:first-child,
   .table .fill,

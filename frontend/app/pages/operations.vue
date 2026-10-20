@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { LabWork, Person } from '~/types/api'
-import type { Row } from '~/utils/entities'
+import type {LabWork, Person} from '~/types/api'
+import type {Row} from '~/utils/entities'
 
 // The special operations. Each of them is a database function called by the server.
-const { api } = useApi()
-const { remember } = useOwnActions()
+const {api} = useApi()
+const {remember} = useOwnActions()
 
 const sum = useOperation(() => api<{ sum: number }>('/api/labworks/minimal-point-sum'))
 
@@ -21,14 +21,14 @@ const count = useOperation(async () => {
 const loweredId = ref('')
 const steps = ref('1')
 const stepsError = computed(() => (/^\d+$/.test(steps.value.trim()) && Number(steps.value) >= 1
-  ? ''
-  : 'Steps must be a whole number of at least 1.'))
+    ? ''
+    : 'Steps must be a whole number of at least 1.'))
 const stepsTouched = ref(false)
 const lowered = useOperation(() => {
   remember('LAB_WORK', Number(loweredId.value))
   return api<LabWork>(`/api/labworks/${loweredId.value}/difficulty`, {
     method: 'PATCH',
-    body: { steps: Number(steps.value) },
+    body: {steps: Number(steps.value)},
   })
 })
 
@@ -43,7 +43,7 @@ const addedId = ref('')
 const disciplineId = ref('')
 const added = useOperation(() => {
   remember('LAB_WORK', Number(addedId.value))
-  return api<LabWork>(`/api/disciplines/${disciplineId.value}/labworks/${addedId.value}`, { method: 'PUT' })
+  return api<LabWork>(`/api/disciplines/${disciplineId.value}/labworks/${addedId.value}`, {method: 'PUT'})
 })
 
 function withDifficulty(row: Row): string {
@@ -67,28 +67,27 @@ function personLabel(row: Row): string {
     <header class="page-head">
       <h1>
         Operations
-        <span class="page-head__count">each one is a database function called by the server</span>
       </h1>
     </header>
 
     <div class="operations">
       <section
-        class="operation"
-        aria-labelledby="op-sum"
+          class="operation"
+          aria-labelledby="op-sum"
       >
         <div class="operation__about">
           <h2 id="op-sum">
             Sum of minimal points
           </h2>
           <p class="muted">
-            Adds up the minimal point of every lab work.
+            Adds up the minimal point of every labwork.
           </p>
         </div>
         <div class="operation__controls">
           <button
-            class="button button--primary"
-            :disabled="sum.pending"
-            @click="sum.execute"
+              class="button button--primary"
+              :disabled="sum.pending"
+              @click="sum.execute"
           >
             Calculate
           </button>
@@ -99,29 +98,29 @@ function personLabel(row: Row): string {
               {{ sum.result.sum }}
             </p>
             <p class="muted">
-              minimal points over all lab works
+              minimal points over all labworks
             </p>
           </template>
         </OperationResult>
       </section>
 
       <section
-        class="operation"
-        aria-labelledby="op-max"
+          class="operation"
+          aria-labelledby="op-max"
       >
         <div class="operation__about">
           <h2 id="op-max">
             Maximum description
           </h2>
           <p class="muted">
-            Finds a lab work whose description is the greatest when descriptions are compared as strings.
+            Finds a labwork whose description is the greatest when descriptions are compared as strings.
           </p>
         </div>
         <div class="operation__controls">
           <button
-            class="button button--primary"
-            :disabled="maxDescription.pending"
-            @click="maxDescription.execute"
+              class="button button--primary"
+              :disabled="maxDescription.pending"
+              @click="maxDescription.execute"
           >
             Find
           </button>
@@ -130,13 +129,13 @@ function personLabel(row: Row): string {
           <template v-if="maxDescription.result">
             <p class="result__value">
               <NuxtLink
-                class="link link--strong"
-                :to="`/labworks/${maxDescription.result.id}`"
+                  class="link link--strong"
+                  :to="`/labworks/${maxDescription.result.id}`"
               >
                 <span class="mono">#{{ maxDescription.result.id }}</span> {{ maxDescription.result.name }}
               </NuxtLink>
             </p>
-            <p class="muted">
+            <p class="muted multiline">
               “{{ maxDescription.result.description }}”
             </p>
           </template>
@@ -144,35 +143,39 @@ function personLabel(row: Row): string {
       </section>
 
       <section
-        class="operation"
-        aria-labelledby="op-count"
+          class="operation"
+          aria-labelledby="op-count"
       >
         <div class="operation__about">
           <h2 id="op-count">
-            Lab works of an author
+            Labworks of an author
           </h2>
           <p class="muted">
-            Counts the lab works written by the chosen person.
+            Counts the labworks written by the chosen person.
           </p>
         </div>
         <div class="operation__controls">
           <div class="field">
             <label
-              class="field__label"
-              for="op-count-author"
-            >Author</label>
+                class="field__label"
+                for="op-count-author"
+            >Author<span
+                class="field__required"
+                aria-hidden="true"
+            >*</span></label>
             <RefSelect
-              id="op-count-author"
-              v-model="authorId"
-              entity="persons"
-              placeholder="Choose a person"
-              :label="personLabel"
+                id="op-count-author"
+                v-model="authorId"
+                required
+                entity="persons"
+                placeholder="Choose a person"
+                :label="personLabel"
             />
           </div>
           <button
-            class="button button--primary"
-            :disabled="count.pending || authorId === ''"
-            @click="count.execute"
+              class="button button--primary"
+              :disabled="count.pending || authorId === ''"
+              @click="count.execute"
           >
             Count
           </button>
@@ -183,68 +186,85 @@ function personLabel(row: Row): string {
               {{ count.result.count }}
             </p>
             <p class="muted">
-              {{ count.result.count === 1 ? 'lab work' : 'lab works' }} by {{ countedAuthor }}
+              {{ count.result.count === 1 ? 'labwork' : 'labworks' }} by {{ countedAuthor }}
             </p>
           </template>
         </OperationResult>
       </section>
 
       <section
-        class="operation"
-        aria-labelledby="op-lower"
+          class="operation"
+          aria-labelledby="op-lower"
       >
         <div class="operation__about">
           <h2 id="op-lower">
             Lower the difficulty
           </h2>
           <p class="muted">
-            Moves a lab work the given number of steps towards Very easy on the scale
+            Moves a labwork the given number of steps towards Very easy on the scale
             Very easy, Impossible, Insane, Hopeless, Terrible.
           </p>
         </div>
         <div class="operation__controls">
           <div class="field">
             <label
-              class="field__label"
-              for="op-lower-work"
-            >Lab work</label>
+                class="field__label"
+                for="op-lower-work"
+            >Labwork<span
+                class="field__required"
+                aria-hidden="true"
+            >*</span></label>
             <RefSelect
-              id="op-lower-work"
-              v-model="loweredId"
-              entity="labworks"
-              placeholder="Choose a lab work"
-              :label="withDifficulty"
+                id="op-lower-work"
+                v-model="loweredId"
+                required
+                entity="labworks"
+                placeholder="Choose a labwork"
+                :label="withDifficulty"
             />
           </div>
           <div class="field field--short">
             <label
-              class="field__label"
-              for="op-lower-steps"
-            >Steps</label>
-            <input
-              id="op-lower-steps"
-              v-model="steps"
-              class="input mono"
-              inputmode="numeric"
-              autocomplete="off"
-              :aria-invalid="stepsTouched && stepsError !== ''"
-              aria-describedby="op-lower-steps-hint"
-              @blur="stepsTouched = true"
-            >
+                class="field__label"
+                for="op-lower-steps"
+            >Steps<span
+                class="field__required"
+                aria-hidden="true"
+            >*</span></label>
+            <div class="field__control">
+              <input
+                  id="op-lower-steps"
+                  v-model="steps"
+                  class="input mono"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  aria-required="true"
+                  :aria-invalid="stepsTouched && stepsError !== ''"
+                  :aria-describedby="stepsTouched && stepsError ? 'op-lower-steps-tip op-lower-steps-error' : 'op-lower-steps-tip'"
+                  @blur="stepsTouched = true"
+              >
+              <p
+                  id="op-lower-steps-tip"
+                  class="field__tip"
+                  role="tooltip"
+              >
+                Whole number, at least 1.
+              </p>
+            </div>
           </div>
           <button
-            class="button button--primary"
-            :disabled="lowered.pending || loweredId === ''"
-            @click="lower"
+              class="button button--primary"
+              :disabled="lowered.pending || loweredId === ''"
+              @click="lower"
           >
             Lower
           </button>
           <p
-            id="op-lower-steps-hint"
-            :class="stepsTouched && stepsError ? 'field__error' : 'field__hint'"
-            class="operation__hint"
+              v-if="stepsTouched && stepsError"
+              id="op-lower-steps-error"
+              class="field__error operation__hint"
           >
-            {{ stepsTouched && stepsError ? stepsError : 'Steps: whole number, at least 1.' }}
+            {{ stepsError }}
           </p>
         </div>
         <OperationResult :operation="lowered">
@@ -255,8 +275,8 @@ function personLabel(row: Row): string {
             <p class="muted">
               is now the difficulty of
               <NuxtLink
-                class="link link--inline"
-                :to="`/labworks/${lowered.result.id}`"
+                  class="link link--inline"
+                  :to="`/labworks/${lowered.result.id}`"
               >
                 #{{ lowered.result.id }} {{ lowered.result.name }}
               </NuxtLink>
@@ -266,47 +286,55 @@ function personLabel(row: Row): string {
       </section>
 
       <section
-        class="operation"
-        aria-labelledby="op-add"
+          class="operation"
+          aria-labelledby="op-add"
       >
         <div class="operation__about">
           <h2 id="op-add">
             Add to a discipline
           </h2>
           <p class="muted">
-            Puts a lab work into the programme of a discipline. A lab work of another discipline is moved.
+            Puts a labwork into the programme of a discipline. A labwork of another discipline is moved.
           </p>
         </div>
         <div class="operation__controls">
           <div class="field">
             <label
-              class="field__label"
-              for="op-add-work"
-            >Lab work</label>
+                class="field__label"
+                for="op-add-work"
+            >Labwork<span
+                class="field__required"
+                aria-hidden="true"
+            >*</span></label>
             <RefSelect
-              id="op-add-work"
-              v-model="addedId"
-              entity="labworks"
-              placeholder="Choose a lab work"
-              :label="withDiscipline"
+                id="op-add-work"
+                v-model="addedId"
+                required
+                entity="labworks"
+                placeholder="Choose a labwork"
+                :label="withDiscipline"
             />
           </div>
           <div class="field">
             <label
-              class="field__label"
-              for="op-add-discipline"
-            >Discipline</label>
+                class="field__label"
+                for="op-add-discipline"
+            >Discipline<span
+                class="field__required"
+                aria-hidden="true"
+            >*</span></label>
             <RefSelect
-              id="op-add-discipline"
-              v-model="disciplineId"
-              entity="disciplines"
-              placeholder="Choose a discipline"
+                id="op-add-discipline"
+                v-model="disciplineId"
+                required
+                entity="disciplines"
+                placeholder="Choose a discipline"
             />
           </div>
           <button
-            class="button button--primary"
-            :disabled="added.pending || addedId === '' || disciplineId === ''"
-            @click="added.execute"
+              class="button button--primary"
+              :disabled="added.pending || addedId === '' || disciplineId === ''"
+              @click="added.execute"
           >
             Add
           </button>
@@ -319,8 +347,8 @@ function personLabel(row: Row): string {
             <p class="muted">
               now has
               <NuxtLink
-                class="link link--inline"
-                :to="`/labworks/${added.result.id}`"
+                  class="link link--inline"
+                  :to="`/labworks/${added.result.id}`"
               >
                 #{{ added.result.id }} {{ added.result.name }}
               </NuxtLink>

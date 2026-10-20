@@ -3,7 +3,8 @@ import type { EntityKey, FieldDef, Row } from '~/utils/entities'
 import type { FormValues } from '~/utils/validation'
 
 // The window that creates an object (`row` is null) or updates an existing one.
-// The rule of every field is shown under it; a broken rule replaces it with an error.
+// A required field has an asterisk at its label; the other rules of a field are in a tip shown
+// while the field is hovered or focused. A broken rule is shown under the field.
 const props = defineProps<{
   entity: EntityKey
   row: Row | null
@@ -64,8 +65,18 @@ function inputId(field: FieldDef) {
   return `${formId}-${field.key}`
 }
 
-function hintId(field: FieldDef) {
-  return `${formId}-${field.key}-hint`
+function tipId(field: FieldDef) {
+  return `${formId}-${field.key}-tip`
+}
+
+function errorId(field: FieldDef) {
+  return `${formId}-${field.key}-error`
+}
+
+/** The tip and the error of the field, read out together with the field. */
+function describedBy(field: FieldDef): string | undefined {
+  const ids = [ruleHint(field) ? tipId(field) : '', field.key in errors.value ? errorId(field) : '']
+  return ids.filter(Boolean).join(' ') || undefined
 }
 
 async function focusFirstError() {
@@ -163,7 +174,11 @@ async function submit() {
               class="field__label"
               :for="inputId(field)"
             >
-              {{ field.label }}
+              {{ field.label }}<span
+                v-if="field.required"
+                class="field__required"
+                aria-hidden="true"
+              >*</span>
             </label>
 
             <RefSelect
@@ -173,59 +188,81 @@ async function submit() {
               :entity="field.ref!"
               :placeholder="field.required ? 'Choose' : 'None'"
               :invalid="field.key in errors"
-              :describedby="hintId(field)"
-            />
-            <select
-              v-else-if="field.type === 'enum'"
-              :id="inputId(field)"
-              v-model="values[field.key]"
-              class="input"
-              :aria-invalid="field.key in errors"
-              :aria-describedby="hintId(field)"
+              :required="field.required"
+              :describedby="describedBy(field)"
             >
-              <option value="">
-                {{ field.required ? 'Choose' : 'None' }}
-              </option>
-              <option
-                v-for="option in field.options"
-                :key="option"
-                :value="option"
+              <p
+                v-if="ruleHint(field)"
+                :id="tipId(field)"
+                class="field__tip"
+                role="tooltip"
               >
-                {{ formatEnum(option) }}
-              </option>
-            </select>
-            <textarea
-              v-else-if="field.type === 'textarea'"
-              :id="inputId(field)"
-              v-model="values[field.key]"
-              class="input"
-              rows="3"
-              :aria-invalid="field.key in errors"
-              :aria-describedby="hintId(field)"
-            />
-            <input
+                {{ ruleHint(field) }}
+              </p>
+            </RefSelect>
+            <div
               v-else
-              :id="inputId(field)"
-              v-model="values[field.key]"
-              class="input"
-              :class="{ mono: field.type === 'integer' || field.type === 'number' }"
-              :type="field.type === 'date' ? 'date' : 'text'"
-              :inputmode="field.type === 'integer' ? 'numeric' : field.type === 'number' ? 'decimal' : undefined"
-              autocomplete="off"
-              :aria-invalid="field.key in errors"
-              :aria-describedby="hintId(field)"
+              class="field__control"
             >
+              <select
+                v-if="field.type === 'enum'"
+                :id="inputId(field)"
+                v-model="values[field.key]"
+                class="input"
+                :aria-invalid="field.key in errors"
+                :aria-required="field.required"
+                :aria-describedby="describedBy(field)"
+              >
+                <option value="">
+                  {{ field.required ? 'Choose' : 'None' }}
+                </option>
+                <option
+                  v-for="option in field.options"
+                  :key="option"
+                  :value="option"
+                >
+                  {{ formatEnum(option) }}
+                </option>
+              </select>
+              <textarea
+                v-else-if="field.type === 'textarea'"
+                :id="inputId(field)"
+                v-model="values[field.key]"
+                class="input"
+                rows="3"
+                :aria-invalid="field.key in errors"
+                :aria-required="field.required"
+                :aria-describedby="describedBy(field)"
+              />
+              <input
+                v-else
+                :id="inputId(field)"
+                v-model="values[field.key]"
+                class="input"
+                :class="{ mono: field.type === 'integer' || field.type === 'number' }"
+                :type="field.type === 'date' ? 'date' : 'text'"
+                :inputmode="field.type === 'integer' ? 'numeric' : field.type === 'number' ? 'decimal' : undefined"
+                autocomplete="off"
+                :aria-invalid="field.key in errors"
+                :aria-required="field.required"
+                :aria-describedby="describedBy(field)"
+              >
+              <p
+                v-if="ruleHint(field)"
+                :id="tipId(field)"
+                class="field__tip"
+                role="tooltip"
+              >
+                {{ ruleHint(field) }}
+              </p>
+            </div>
 
             <p
-              :id="hintId(field)"
-              :class="field.key in errors ? 'field__error' : 'field__hint'"
+              v-if="field.key in errors"
+              :id="errorId(field)"
+              class="field__error"
             >
-              <template v-if="field.key in errors">
-                {{ field.label }} {{ errors[field.key] }}.
-              </template>
-              <template v-else>
-                {{ ruleHint(field) }}
-              </template>
+              {{ field.label }} {{ errors[field.key] }}.
             </p>
           </div>
         </div>
@@ -259,7 +296,7 @@ async function submit() {
           type="submit"
           :disabled="saving || remote === 'deleted'"
         >
-          {{ row ? 'Save changes' : `Create ${def.singular.toLowerCase()}` }}
+          {{ row ? 'Save changes' : 'Create' }}
         </button>
       </div>
     </form>

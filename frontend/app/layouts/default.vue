@@ -11,7 +11,7 @@ const { isOwn } = useOwnActions()
 const { api } = useApi()
 
 const links = [
-  { to: '/', label: 'Lab works' },
+  { to: '/', label: 'Labworks' },
   { to: '/coordinates', label: 'Coordinates' },
   { to: '/disciplines', label: 'Disciplines' },
   { to: '/persons', label: 'Persons' },
