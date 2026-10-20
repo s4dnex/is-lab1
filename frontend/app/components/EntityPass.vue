@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CascadeGroup, EntityKey, Row, Segment } from '~/utils/entities'
+import type { CascadeGroup, EntityKey, Pair, Row, Segment } from '~/utils/entities'
 
 // One object shown as a pass: the object and the objects linked to it, one segment each,
 // and the objects that depend on it (they are deleted together with it). The actions on the
@@ -92,6 +92,11 @@ function dependentsTitle(group: CascadeGroup): string {
 function show(value: string | number | null): string {
   return value === null || value === '' ? '—' : String(value)
 }
+
+/** A figure that would break inside a cell of the pass, e.g. 9007199254740991. */
+function isLong(pair: Pair): boolean {
+  return Boolean(pair.mono) && show(pair.value).length > 12
+}
 </script>
 
 <template>
@@ -104,8 +109,7 @@ function show(value: string | number | null): string {
   >
     <header class="pass__head">
       <h2 class="pass__name">
-        <span class="pass__num">#{{ row.id }}</span>
-        <span class="pass__title-text">{{ def.name(row) || def.singular }}</span>
+        <span class="pass__num">#{{ row.id }}</span>{{ ' ' }}<span class="pass__title-text">{{ def.name(row) || def.singular }}</span>
       </h2>
       <p
         v-if="deleted"
@@ -154,7 +158,7 @@ function show(value: string | number | null): string {
         <div
           v-for="pair in segment.pairs"
           :key="pair.label"
-          :class="{ 'is-changed': changed.has(`${segment.title}/${pair.label}`) }"
+          :class="{ 'is-changed': changed.has(`${segment.title}/${pair.label}`), 'pair--long': isLong(pair) }"
         >
           <dt>{{ pair.label }}</dt>
           <dd :class="{ mono: pair.mono }">

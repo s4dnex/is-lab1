@@ -70,22 +70,16 @@ useChangeEvents(async (events) => {
       <p
         class="live"
         :class="{ 'live--off': !connected }"
-        role="status"
       >
         <span
           class="live__dot"
           aria-hidden="true"
         />
-        <span
+        <!-- Only the state is announced, not every new sync time. -->
+        <span class="live__label"><span role="status">{{ connected ? 'Live' : 'Offline · reconnecting' }}</span><span
           v-if="connected"
-          class="live__label"
-        >
-          Live<span class="live__time"> · synced {{ lastSync ? formatTime(lastSync) : '' }}</span>
-        </span>
-        <span
-          v-else
-          class="live__label"
-        >Offline · reconnecting</span>
+          class="live__time"
+        > · synced {{ lastSync ? formatTime(lastSync) : '' }}</span></span>
       </p>
     </header>
 

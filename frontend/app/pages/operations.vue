@@ -20,9 +20,12 @@ const count = useOperation(async () => {
 
 const loweredId = ref('')
 const steps = ref('1')
-const stepsError = computed(() => (/^\d+$/.test(steps.value.trim()) && Number(steps.value) >= 1
-    ? ''
-    : 'Steps must be a whole number of at least 1.'))
+const stepsError = computed(() => {
+  if (!/^\d+$/.test(steps.value.trim())) {
+    return 'Steps must be a whole number.'
+  }
+  return Number(steps.value) >= 1 ? '' : 'Steps must be at least 1.'
+})
 const stepsTouched = ref(false)
 const lowered = useOperation(() => {
   remember('LAB_WORK', Number(loweredId.value))
@@ -85,7 +88,7 @@ function personLabel(row: Row): string {
         </div>
         <div class="operation__controls">
           <button
-              class="button button--primary"
+              class="button"
               :disabled="sum.pending"
               @click="sum.execute"
           >
@@ -118,7 +121,7 @@ function personLabel(row: Row): string {
         </div>
         <div class="operation__controls">
           <button
-              class="button button--primary"
+              class="button"
               :disabled="maxDescription.pending"
               @click="maxDescription.execute"
           >
@@ -135,7 +138,7 @@ function personLabel(row: Row): string {
                 <span class="mono">#{{ maxDescription.result.id }}</span> {{ maxDescription.result.name }}
               </NuxtLink>
             </p>
-            <p class="muted multiline">
+            <p class="muted multiline result__quote">
               “{{ maxDescription.result.description }}”
             </p>
           </template>
@@ -173,14 +176,17 @@ function personLabel(row: Row): string {
             />
           </div>
           <button
-              class="button button--primary"
+              class="button"
               :disabled="count.pending || authorId === ''"
               @click="count.execute"
           >
             Count
           </button>
         </div>
-        <OperationResult :operation="count">
+        <OperationResult
+            :operation="count"
+            :waiting="authorId === '' ? 'Choose a person to count their labworks.' : undefined"
+        >
           <template v-if="count.result">
             <p class="result__value mono">
               {{ count.result.count }}
@@ -201,11 +207,11 @@ function personLabel(row: Row): string {
             Lower the difficulty
           </h2>
           <p class="muted">
-            Moves a labwork the given number of steps towards Very easy on the scale
-            Very easy, Impossible, Insane, Hopeless, Terrible.
+            Makes a labwork easier by the given number of steps on the scale
+            Terrible, Hopeless, Insane, Impossible, Very easy. It cannot go past Very easy.
           </p>
         </div>
-        <div class="operation__controls">
+        <div class="operation__controls operation__controls--top">
           <div class="field">
             <label
                 class="field__label"
@@ -223,7 +229,10 @@ function personLabel(row: Row): string {
                 :label="withDifficulty"
             />
           </div>
-          <div class="field field--short">
+          <div
+              class="field field--short"
+              :class="{ 'is-invalid': stepsTouched && stepsError !== '' }"
+          >
             <label
                 class="field__label"
                 for="op-lower-steps"
@@ -251,23 +260,32 @@ function personLabel(row: Row): string {
                 Whole number, at least 1.
               </p>
             </div>
+            <p
+                v-if="stepsTouched && stepsError"
+                id="op-lower-steps-error"
+                class="field__error"
+            >
+              {{ stepsError }}
+            </p>
           </div>
-          <button
-              class="button button--primary"
-              :disabled="lowered.pending || loweredId === ''"
-              @click="lower"
-          >
-            Lower
-          </button>
-          <p
-              v-if="stepsTouched && stepsError"
-              id="op-lower-steps-error"
-              class="field__error operation__hint"
-          >
-            {{ stepsError }}
-          </p>
+          <div class="field field--action">
+            <span
+                class="field__label"
+                aria-hidden="true"
+            >&nbsp;</span>
+            <button
+                class="button"
+                :disabled="lowered.pending || loweredId === ''"
+                @click="lower"
+            >
+              Lower
+            </button>
+          </div>
         </div>
-        <OperationResult :operation="lowered">
+        <OperationResult
+            :operation="lowered"
+            :waiting="loweredId === '' ? 'Choose a labwork to lower its difficulty.' : undefined"
+        >
           <template v-if="lowered.result">
             <p class="result__value">
               {{ lowered.result.difficulty ? formatEnum(lowered.result.difficulty) : 'No difficulty' }}
@@ -332,14 +350,17 @@ function personLabel(row: Row): string {
             />
           </div>
           <button
-              class="button button--primary"
+              class="button"
               :disabled="added.pending || addedId === '' || disciplineId === ''"
               @click="added.execute"
           >
             Add
           </button>
         </div>
-        <OperationResult :operation="added">
+        <OperationResult
+            :operation="added"
+            :waiting="addedId === '' || disciplineId === '' ? 'Choose a labwork and a discipline to add it to.' : undefined"
+        >
           <template v-if="added.result">
             <p class="result__value">
               {{ added.result.discipline!.name }}

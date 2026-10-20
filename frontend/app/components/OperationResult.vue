@@ -2,6 +2,8 @@
 // The result area of one special operation: the result, the error, or what to do first.
 // A result computed before the data changed says so.
 defineProps<{
+  /** What the operation still needs before it can run; it explains why its button is disabled. */
+  waiting?: string
   operation: {
     result: unknown
     error: string
@@ -16,7 +18,7 @@ defineProps<{
 <template>
   <div
     class="result"
-    :class="{ 'result--stale': operation.staleSince }"
+    :class="{ 'result--stale': operation.staleSince, 'result--empty': !operation.error && !operation.result }"
     aria-live="polite"
   >
     <p
@@ -53,7 +55,7 @@ defineProps<{
       v-else
       class="result__empty"
     >
-      {{ operation.pending ? 'Running…' : 'No result yet.' }}
+      {{ operation.pending ? 'Running…' : waiting ?? 'No result yet.' }}
     </p>
   </div>
 </template>

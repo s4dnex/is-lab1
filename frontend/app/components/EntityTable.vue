@@ -102,6 +102,12 @@ function applyFilters() {
   query.page = 0
 }
 
+/** A select applies its own value at once; what is typed into the text filters waits for Apply. */
+function applyFilter(key: string) {
+  filters[key] = draft[key]!
+  query.page = 0
+}
+
 function resetFilters() {
   for (const key of Object.keys(draft)) {
     draft[key] = ''
@@ -268,8 +274,33 @@ function select(row: Row) {
   selectedId.value = row.id
 }
 
-// A click on a row shows the object in the pass; a double click opens the window that edits it.
-// Clicks on the links and buttons of the row do their own work.
+// Under 1100px the pass is under the board. While it is out of sight, its stub at the bottom of
+// the screen names the chosen object and leads to the pass.
+const passElement = useTemplateRef<HTMLElement>('pass')
+const passInView = ref(true)
+let passObserver: IntersectionObserver | undefined
+
+watch(passElement, (element) => {
+  passObserver?.disconnect()
+  passInView.value = true
+  if (element) {
+    // The bottom margin is the room the stub takes.
+    passObserver = new IntersectionObserver(([entry]) => {
+      passInView.value = entry!.isIntersecting
+    }, { rootMargin: '0px 0px -80px 0px' })
+    passObserver.observe(element)
+  }
+})
+onBeforeUnmount(() => passObserver?.disconnect())
+
+function showPass() {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  passElement.value?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  passElement.value?.focus({ preventScroll: true })
+}
+
+// A click on a row shows the object in the pass; a double click opens the window that edits it,
+// as the Edit link of the row does. Clicks on the links and buttons of the row do their own work.
 function onRowClick(row: Row, event: MouseEvent) {
   // The end of a text selection is not a choice of the row.
   if ((event.target as HTMLElement).closest('a, button') || window.getSelection()?.toString()) {
@@ -293,11 +324,19 @@ function onRowMouseDown(event: MouseEvent) {
   }
 }
 
-// Widths of the columns resized by the user, in pixels by column label. They are kept in this
-// browser only. The ID column keeps its width: the name column is pinned right after it.
+// Widths of the columns resized by the user, in pixels by column. They are kept in this browser
+// only. The ID column keeps its width: the name column is pinned right after it.
 const MIN_WIDTH = 48
+const MAX_WIDTH = 960
 const widthsKey = `column-widths:${def.key}`
 const widths = ref<Record<string, number>>({})
+/** Widths the columns had when their handles were last focused, for the screen readers. */
+const measured = ref<Record<string, number>>({})
+
+/** A sortable column is known by its sort parameter, which does not change with its label. */
+function columnKey(column: ColumnDef): string {
+  return column.sort ?? column.label
+}
 
 onMounted(() => {
   try {
@@ -322,12 +361,21 @@ function resizable(column: ColumnDef): boolean {
 }
 
 function widthStyle(column: ColumnDef) {
-  const width = widths.value[column.label]
+  const width = widths.value[columnKey(column)]
   return width ? { '--column-width': `${width}px` } : undefined
 }
 
 function setWidth(column: ColumnDef, width: number) {
-  widths.value = { ...widths.value, [column.label]: Math.max(MIN_WIDTH, Math.round(width)) }
+  widths.value = { ...widths.value, [columnKey(column)]: Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width))) }
+}
+
+function measure(column: ColumnDef, handle: HTMLElement) {
+  const cell = handle.parentElement!
+  measured.value = { ...measured.value, [columnKey(column)]: Math.round(cell.getBoundingClientRect().width) }
+}
+
+function shownWidth(column: ColumnDef): number | undefined {
+  return widths.value[columnKey(column)] ?? measured.value[columnKey(column)]
 }
 
 function startResize(column: ColumnDef, event: PointerEvent) {
@@ -353,10 +401,15 @@ function nudgeWidth(column: ColumnDef, delta: number, event: KeyboardEvent) {
   saveWidths()
 }
 
-function resetWidth(column: ColumnDef) {
-  const { [column.label]: _, ...rest } = widths.value
+function resetWidth(column: ColumnDef, event?: Event) {
+  const { [columnKey(column)]: _, ...rest } = widths.value
   widths.value = rest
   saveWidths()
+  if (event?.currentTarget instanceof HTMLElement) {
+    // The width the column takes again is known once the table is laid out anew.
+    const handle = event.currentTarget
+    nextTick(() => measure(column, handle))
+  }
 }
 
 const formRow = ref<Row | null>(null)
@@ -477,7 +530,7 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
             v-model="draft[column.filter!]"
             class="input"
             :class="{ 'is-set': filters[column.filter!] }"
-            @change="applyFilters"
+            @change="applyFilter(column.filter!)"
           >
             <option value="">
               Any {{ column.label.toLowerCase() }}
@@ -533,7 +586,7 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
                   v-for="column in def.columns"
                   :key="column.label"
                   scope="col"
-                  :class="{ 'num': column.numeric, 'sticky': column.sticky, 'fill': column.fill, 'is-sized': widths[column.label] }"
+                  :class="{ 'num': column.numeric, 'sticky': column.sticky, 'fill': column.fill, 'is-sized': widths[columnKey(column)] }"
                   :style="widthStyle(column)"
                   :aria-sort="query.sort === column.sort ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined"
                 >
@@ -555,12 +608,18 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
                     role="separator"
                     aria-orientation="vertical"
                     :aria-label="`Width of the ${column.label} column`"
-                    title="Drag to resize, double-click to reset"
+                    :aria-valuemin="MIN_WIDTH"
+                    :aria-valuemax="MAX_WIDTH"
+                    :aria-valuenow="shownWidth(column)"
+                    :aria-valuetext="shownWidth(column) === undefined ? undefined : `${shownWidth(column)} pixels${widths[columnKey(column)] ? '' : ', automatic'}`"
+                    title="Drag or use the arrow keys to resize. Double-click or press Enter to reset."
                     tabindex="0"
                     @pointerdown.prevent="startResize(column, $event)"
                     @dblclick="resetWidth(column)"
+                    @focus="measure(column, $event.currentTarget as HTMLElement)"
                     @keydown.left.prevent="nudgeWidth(column, -16, $event)"
                     @keydown.right.prevent="nudgeWidth(column, 16, $event)"
+                    @keydown.enter.prevent="resetWidth(column, $event)"
                   />
                 </th>
                 <th
@@ -618,17 +677,17 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
                       clip: column.clip,
                       fill: column.fill,
                       sticky: column.sticky,
-                      'is-sized': widths[column.label],
+                      'is-sized': widths[columnKey(column)],
                       'is-changed': marks.get(row.id)?.cells.has(column.label),
                     }"
                     :style="widthStyle(column)"
-                    :title="column.clip ? text(column, row) : undefined"
+                    :title="column.clip || widths[columnKey(column)] ? text(column, row) : undefined"
                     :data-label="column.label"
                   >
                     <button
                       v-if="column === def.columns[0] && !ghost"
                       class="row-select"
-                      :aria-pressed="row.id === shownId"
+                      :aria-current="row.id === shownId ? 'true' : undefined"
                       :aria-label="`Show ${titleOf(def, row)}`"
                       @click="select(row)"
                     >
@@ -648,6 +707,14 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
                       >
                         View
                       </NuxtLink>
+                      <button
+                        class="link"
+                        :aria-label="`Edit ${titleOf(def, row)}`"
+                        title="Or double-click the row"
+                        @click="openForm(row)"
+                      >
+                        Edit
+                      </button>
                       <button
                         class="link link--danger"
                         :aria-label="`Delete ${titleOf(def, row)}`"
@@ -763,9 +830,35 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
         </nav>
       </div>
 
+      <Transition name="stub">
+        <div
+          v-if="selected && !passInView"
+          class="stub"
+        >
+          <span class="stub__num mono">#{{ selected.id }}</span>
+          <span class="stub__name">{{ def.name(selected) || def.singular }}</span>
+          <button
+            class="link"
+            @click="showPass"
+          >
+            Show
+            <AppIcon name="chevron-down" />
+          </button>
+          <button
+            class="button"
+            :disabled="Boolean(selectedDeleted)"
+            @click="openForm(selected)"
+          >
+            Edit
+          </button>
+        </div>
+      </Transition>
+
       <aside
         v-if="selected"
+        ref="pass"
         class="board-layout__pass"
+        tabindex="-1"
         :aria-label="`Chosen ${def.singular.toLowerCase()}`"
       >
         <EntityPass

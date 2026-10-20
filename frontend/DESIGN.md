@@ -150,6 +150,7 @@ components:
     height: "2.875rem"
   table-row-selected:
     backgroundColor: "{colors.raised}"
+    borderLeft: "2px {colors.ink}"
   table-row-marked:
     backgroundColor: "{colors.alert-ground}"
     textColor: "{colors.alert}"
@@ -238,7 +239,7 @@ A cool neutral dark ramp with one warm off-white ink and two signal colours that
 ### Neutral
 - **Hall Floor** (`ground`): the page, input fields, operation results, the cascade list, and the notches cut into the pass.
 - **Slate Panel** (`panel`): every container surface (board, pass, filter bar, dialogs, operations) and the disabled button.
-- **Raised Slate** (`raised`): the default button, row hover and the selected row, toasts, skeleton bars.
+- **Raised Slate** (`raised`): the default button, row hover and the selected row, toasts, field tips, skeleton bars.
 - **Hairline** (`rule`): container borders, row dividers, field-strip dividers, notch outlines, the sticky-column edge.
 - **Perforation** (`perforation`): the dashed lines between pass segments, operations and dialog footers; the line under column heads; inline link underlines; the scrollbar.
 - **Control Line** (`control-line`): the 1px border of buttons and inputs at rest.
@@ -280,16 +281,16 @@ A cool neutral dark ramp with one warm off-white ink and two signal colours that
 
 ## Layout
 
-The frame is a sticky top bar (tabs on the left, live status on the right, a 1px hairline below) above a single main column with a fluid gutter (`spacing.gutter`, 1–2rem). There is no sidebar. A page head carries the title and count on the left and the actions on the right (Open by ID, then the primary New button). Below it, a full-width filter bar sits on a panel. Below that, the board layout is a two-column grid: the board takes the remaining width and the selected object's pass sits in a fixed column on the right (24rem, gap 1.25rem). The pager sits under the board. On the Operations page each operation is one row of a single panel, laid out in three columns (about 20rem, flexible, 22rem): description, controls, result. Dashed perforations separate the rows.
+The frame is a sticky top bar (tabs on the left, live status on the right, a 1px hairline below) above a single main column with a fluid gutter (`spacing.gutter`, 1–2rem). There is no sidebar. A page head carries the title and count on the left and the actions on the right (Open by ID, then the primary New button). Below it, a full-width filter bar sits on a panel. Below that, the board layout is a two-column grid: the board takes the remaining width and the selected object's pass sits in a fixed column on the right (24rem, gap 1.25rem). The pass column is sticky under the top bar and scrolls inside itself when it is taller than the screen, with a thin scrollbar placed in the gutter. The pager sits under the board. On the Operations page each operation is one row of a single panel, laid out in three columns (about 20rem, flexible, 22rem): description, controls, result. Dashed perforations separate the rows.
 
 Spacing works in small rem steps (0.25, 0.375, 0.5, 0.75, 0.875, 1, 1.25, 1.5). Rows are 2.875rem tall and controls are 2.25rem. Containers pad 1–1.5rem.
 
 Responsive behavior, in the order it happens as the window narrows:
 - **Below 1600px:** the pass narrows to 20rem (19rem between 1280 and 1599px) and the ID column narrows. The board tightens: cell padding drops to 0.5rem, long text clips harder, two-word column heads wrap to two lines, sort icons shrink to 12px, and the row-actions column becomes sticky at the right edge.
-- **Below 1280px:** the long-text column caps at 16rem. Operations drop to two columns, with the description spanning both.
-- **Below 1100px:** the pass moves under the board at full width and lays its segments side by side. A perforation and notches run under its head. A page-sized pass drops from three columns to two.
+- **Below 1280px:** the long-text column caps at 9rem. Operations drop to two columns, with the description spanning both.
+- **Below 1100px:** the pass moves under the board at full width and lays its segments side by side. A perforation and notches run under its head. A page-sized pass drops from three columns to two. The row actions are no longer pinned, so their room goes to the data. While the pass is out of sight, its **stub** floats at the bottom left: a raised slate bar with a perforation border, the 10px radius and the toast lift, holding the mono number, the name cut to one line, a "Show" link that scrolls to the pass and an Edit button. It rises 8px and fades in over 180ms.
 - **Below 900px:** the filter title and filter actions take their own lines, operations stack to one column, and the live status drops its sync time.
-- **Below 600px:** table rows become cards (10px radius, panel, hairline border), each holding "column: value" lines with the label in steel on the left. Column heads are hidden. The "View" row action appears, but only here. The tab strip fades out at its right edge, the live status shows only the dot, and forms drop to one column.
+- **Below 600px:** table rows become cards (10px radius, panel, hairline border), each holding "column: value" lines with the label in steel on the left. Column heads are hidden. A card keeps the states of its row: the 2px ink mark of the chosen one and the amber ground of a changed one with its note. The "View" row action appears, but only here. The tab strip fades out at its right edge, the live status shows only the dot, and forms drop to one column.
 - **Between 600 and 1100px** the table stays a real table: it scrolls sideways, and the ID and Name columns stay pinned.
 
 ### Named Rules
@@ -297,20 +298,21 @@ Responsive behavior, in the order it happens as the window narrows:
 
 ## Elevation & Depth
 
-The system is flat and uses tonal layering. Ground, panel and raised are three steps of the same cool neutral, and hairlines (`rule`) outline every container. Selection and hover lift a row by tone (to `raised`), never by shadow. Shadows appear only on the two layers that float above the page.
+The system is flat and uses tonal layering. Ground, panel and raised are three steps of the same cool neutral, and hairlines (`rule`) outline every container. Selection and hover lift a row by tone (to `raised`), never by shadow. Shadows appear only on the three layers that float above the page. They are tokens in `main.css` (`--lift-dialog`, `--lift-toast`, `--lift-tip`, `--backdrop`).
 
 ### Shadow Vocabulary
 - **Dialog lift** (`box-shadow: 0 24px 64px rgb(0 0 0 / 0.5)`): modal dialogs, over a backdrop of `rgb(6 7 8 / 0.72)`.
 - **Toast lift** (`box-shadow: 0 12px 32px rgb(0 0 0 / 0.45)`): change and error notices stacked at the bottom right.
+- **Tip lift** (`box-shadow: 0 8px 24px rgb(0 0 0 / 0.4)`): the rules tip of a form field.
 
-Inset 1px and 2px box-shadows are used as lines, not as depth: the active tab underline (`inset 0 -2px 0 ink`) and the edges of pinned columns (`inset ±1px 0 0 rule`).
+Inset 1px and 2px box-shadows are used as lines, not as depth: the active tab underline (`inset 0 -2px 0 ink`), the mark at the start of the selected row (`inset 2px 0 0 ink`) and the edges of pinned columns (`inset ±1px 0 0 rule`).
 
 ### Named Rules
-**The Flat Board Rule.** Nothing that sits on the page casts a shadow. Only dialogs and toasts, which float over it, do.
+**The Flat Board Rule.** Nothing that sits on the page casts a shadow. Only dialogs, toasts, the pass stub and field tips, which float over it, do.
 
 ## Shapes
 
-Corners are gently rounded on two radii: `rounded.control` (6px) for buttons, inputs, toasts, banners and result wells, and `rounded.container` (10px) for the board, the pass, the filter bar, dialogs, the operations panel and phone row cards. Borders are always 1px. Solid hairlines divide equal parts (rows, field-strip cells, containers). Dashed perforations divide the parts of one object or one sequence (pass segments, dialog footers, operation rows, empty states). Where a pass segment meets the edge of the pass, a 0.875rem half-circle notch in the ground colour, outlined in hairline, is cut into each side. The live dot is the only full circle. Icons are drawn with a 1.5px round-capped stroke on a 16px grid.
+Corners are gently rounded on two radii: `rounded.control` (6px) for buttons, inputs, toasts, banners and result wells, and `rounded.container` (10px) for the board, the pass, the filter bar, dialogs, the operations panel and phone row cards. Borders are always 1px. Solid hairlines divide equal parts (rows, field-strip cells, containers). Dashed perforations divide the parts of one object or one sequence (pass segments, dialog footers, operation rows, empty states). Where a pass segment meets the edge of the pass, a 0.875rem half-circle notch in the ground colour, outlined in hairline, is cut into each side. Skeleton bars use a 3px radius (`--radius-bar`), half of the control radius for their 10px height. The live dot is the only full circle. Icons are drawn with a 1.5px round-capped stroke on a 16px grid.
 
 ### Named Rules
 **The Perforation Rule.** A dashed line means "torn from the same object". Use solid hairlines between independent items, and dashed perforations, with notches where they meet an edge, between the parts of one pass.
@@ -321,45 +323,45 @@ Corners are gently rounded on two radii: `rounded.control` (6px) for buttons, in
 Quiet, compact and tactile, with a 1px press.
 - **Shape:** gently rounded (6px), 2.25rem tall, 0 0.875rem padding, UI type at weight 550, 16px icons at a 0.375rem gap.
 - **Default:** raised slate with a control-line border and ink text. On hover the fill mixes 20% toward ink. On press it moves down 1px.
-- **Primary:** an ink fill and border with on-light text. On hover it mixes 14% toward ground. Use one primary per view: New, Save changes, Run.
+- **Primary:** an ink fill and border with on-light text. On hover it mixes 14% toward ground. Use one primary per view: New, Create, Save changes. The Operations page has none: its five operations are equal, so their buttons are default ones.
 - **Danger:** a rose fill with on-light text, used only as the final confirm in the delete dialog.
 - **Danger quiet:** the default button with rose text and a rose-ground hover. Delete in a pass head.
 - **Ready:** the default button with an ink border. Apply filters uses it when the draft differs from the applied filters.
 - **Disabled:** a panel fill, hairline border and faint text, with no press.
 - **Icon button:** 2rem square, transparent, steel; on hover it takes a raised fill and ink. Used to close dialogs and toasts.
-- **Text actions:** row actions (Delete, plus View on phones) are steel text links that turn ink on hover; Delete turns rose. A click on a row shows the object in the pass (the ID cell is its keyboard button); a double click opens the edit window, so the row has no Edit link. Create buttons read just "New" in a page head and "Create" in an empty state and a dialog footer. Inline links are ink, underlined in the perforation colour at a 0.2em offset.
+- **Text actions:** row actions (Edit and Delete, plus View on phones) are steel text links that turn ink on hover; a 5px padding (taken back by a negative margin) makes their hit area 29px tall; Delete turns rose. A click on a row shows the object in the pass (the ID cell is its keyboard button); a double click opens the edit window, as the Edit link does (its title says so). Every edit button reads just "Edit". Create buttons read just "New" in a page head and "Create" in an empty state and a dialog footer. Inline links and strong links (the result of an operation) are ink, underlined in the perforation colour at a 0.2em offset.
 
 ### Inputs / Fields
 - **Style:** a ground fill (darker than the panel it sits on), a 1px control-line border, 6px radius, 2.25rem tall. Placeholders are faint and the caret is ink. Selects use a custom steel chevron.
 - **Hover / Focus:** the border turns steel on hover. Focus shows the global 2px ink outline at a 2px offset. A filter that holds a value keeps an ink border.
 - **Error:** a rose border, rose-ground fill, and a caption-size rose message underneath that names the field and the rule ("Minimal point must be a number, e.g. 12.5."). The dialog footer counts what is wrong ("2 fields need a fix.").
 - **Required:** a rose asterisk right after the label of every required field (`aria-required` on the input). Optional fields carry no mark.
-- **Tips:** the other rules of a field ("Whole number, greater than −249.", "Number, greater than 0. For example, 12.5.", "Must not be blank.") sit in a tip under the input: raised fill, perforation border, 6px radius, soft shadow, ink caption text. It appears while the input is hovered or focused (after 120ms) and is linked to the input with `aria-describedby`. A field with no rule beyond being required has no tip. If the edited object changed in another window, an amber note appears under the field.
+- **Tips:** the other rules of a field ("Whole number, greater than −249.", "Number, greater than 0. For example, 12.5.", "Must not be blank.") sit in a tip under the input: one compact line (0.25rem by 0.5rem padding, 4px below the input), raised fill, perforation border, 6px radius, soft shadow, ink caption text. The form grid keeps a 2.25rem row gap so the tip fits between the rows and covers no label below. The tip of a short field on the Operations page grows to the left. It appears after 120ms while the input is hovered or focused. A field with an error hides its tip, since the error states the rule. A hidden tip is `display: none`, so it never widens the page. It is linked to the input with `aria-describedby`. A field with no rule beyond being required has no tip. If the edited object changed in another window, an amber note appears under the field.
 
 ### Navigation
-A sticky top bar of text tabs: 3.25rem tall, steel UI text at weight 500. Hover turns a tab ink. The active tab is ink at weight 600 with a 2px ink underline drawn as an inset shadow. The live status sits on the right: an ink dot with "Live · synced 17:46" in steel. While connected, a thin ink ring keeps leaving the dot (2.4s cycle) to show the board is listening. When the connection drops, the dot becomes a static rose ring and the text reads "Offline · reconnecting". On phones the tab strip scrolls and fades at its right edge, and only the dot remains.
+A sticky top bar of text tabs: 3.25rem tall, steel UI text at weight 500. Hover turns a tab ink. The active tab is ink at weight 600 with a 2px ink underline drawn as an inset shadow. The live status sits on the right: an ink dot with "Live · synced 17:46" in steel. While connected, a thin ink ring keeps leaving the dot (2.4s cycle) to show the board is listening. When the connection drops, the dot becomes a static rose ring and the text reads "Offline · reconnecting". Only the state word is a live region; the sync time is not announced. On phones the tab strip scrolls and fades at its right edge, and only the dot remains.
 
 ### Board (table)
-A real table on a 10px slate panel. Column heads use the uppercase label style in steel, have a perforation line beneath them and sort with a chevron pair. Cells are UI type, and numbers are mono and right-aligned. ID and Name are pinned when the board scrolls sideways. Rows are 2.875rem tall with hairline dividers. Hover and selection lift a row to raised slate, and the selected row's ID turns ink and bold. A **lit row** has an amber-ground background, bold amber text in its changed cells, and an amber note line underneath ("Edited in another window · 17:46"). A **gone row** is faint and struck through, with a rose note underneath naming the cause ("Deleted with Person #9 · Temp Author in another window · 17:46"). Moved rows slide to their new rank (240ms).
+A real table on a 10px slate panel. Column heads use the uppercase label style in steel, have a perforation line beneath them and sort with a chevron pair. Cells are UI type, and numbers are mono and right-aligned. ID and Name are pinned when the board scrolls sideways. Rows are 2.875rem tall with hairline dividers. Hover and selection lift a row to raised slate; the selected row also gets a 2px ink mark at its start, and its ID turns ink and bold. A **lit row** has an amber-ground background, bold amber text in its changed cells, and an amber note line underneath ("Edited in another window · 17:46"). A **gone row** is faint and struck through, with a rose note underneath naming the cause ("Deleted with Person #9 · Temp Author in another window · 17:46"). Moved rows slide to their new rank (240ms).
 
 ### Pass (signature component)
 A 10px slate panel, 24rem wide beside the board.
 - **Head:** the mono number figure and the name in pass-title type. The actions sit in the head (Open page, Edit, Delete) so they stay in view however long the pass gets. A deleted object shows a rose status line instead of its actions.
 - **Segments:** each segment is separated by a dashed perforation with notches at both edges. Its title is an uppercase steel label with a link arrow, and linked segments show their mono ID in faint on the right.
-- **Own segment:** the object's own fields form a field strip. Labels are uppercase, values are 1.125rem at weight 550, and hairlines divide the cells. Linked segments use plain label/value pairs in a two-up grid.
+- **Own segment:** the object's own fields form a field strip. Labels are uppercase (the description label too), values are 1.125rem at weight 550, and hairlines divide the cells. Linked segments use plain label/value pairs in a two-up grid. A mono value longer than 12 characters (9007199254740991) takes the whole line instead of breaking.
 - **Dependents:** each list of objects deleted along with this one forms its own segment, with a mono count.
 - **Changes:** changed values turn bold amber until the pass is hovered or focused. On a deleted pass, values are faint and struck through.
 - **Page-sized pass:** on an object's own page, the head runs across the full width, the segments sit side by side in three columns, and the own segment spans two of them.
 
 ### Dialogs
-A native modal dialog: 30rem wide (42rem for forms), a 10px slate panel with a hairline border and the dialog lift. It rises 8px and fades in over 220ms. The title-size head carries an icon-button close. The body is a two-column form grid that becomes one column on phones. The footer sits above a dashed perforation: the error count in rose on the left, Cancel and the primary or danger action on the right. The delete dialog lists the cascade in a ground-colour well under a rose head, with each object's mono ID in steel.
+A native modal dialog: 30rem wide (42rem for forms), a 10px slate panel with a hairline border and the dialog lift. It hangs from a fixed line near the top (`min(10vh, 5rem)`) rather than in the middle, so it grows downwards and does not jump when errors appear. It rises 8px and fades in over 220ms. The title-size head carries an icon-button close. The body is a two-column form grid that becomes one column on phones. The footer sits above a dashed perforation and stays at the bottom of a window that scrolls: the error count in rose on the left, Cancel and the primary or danger action on the right. Titles read in a sentence: "New labwork", "Edit labwork #2 · Parcel tracking", "Delete labwork #2 · Parcel tracking?". The delete dialog lists the cascade in a ground-colour well under a rose head, with each object's mono ID in steel. Under it a steel line names the linked objects that stay ("The author, coordinates and discipline it refers to stay."), so the direction of the cascade is plain.
 
 ### Notices
 - **Toast:** at the bottom right, as wide as the pass. A raised slate body with a perforation-colour border and the toast lift. A 2.75rem amber mark column (rose for errors) holds an on-light icon. The text reads in UI type at weight 550 with a steel meta line ("In another window · 17:46"). Toasts enter and leave with a 10px rise over 220ms.
 - **Banner:** an amber-ground strip (rose-ground for danger) inside dialogs. The icon and action link are in the signal colour; the text stays ink.
 
 ### Operation result
-A ground-colour well (6px radius) that holds the value in pass-title type, or mono headline type for figures, with the run time in faint caption text below. When data has changed since the run, the value turns faint and an amber line offers to run it again.
+Before the first run it is an outlined slot (dashed perforation, no fill) with faint text that says what the operation still needs ("Choose a person to count their labworks."), which also explains its disabled button. After a run it is a ground-colour well (6px radius) that holds the value in pass-title type, or mono headline type for figures, with the run time in faint caption text below. A long quoted description scrolls inside the well after about seven lines (10.5rem). When data has changed since the run, the value turns faint and an amber line offers to run it again.
 
 ## Do's and Don'ts
 
@@ -375,7 +377,7 @@ A ground-colour well (6px radius) that holds the value in pass-title type, or mo
 ### Don't:
 - **Don't** add a decorative accent colour, a green "online" state or a coloured primary button; the accent is ink.
 - **Don't** put shadows on anything that sits on the page. Only dialogs and toasts float.
-- **Don't** take away column resizing: every column head but ID has a handle on its right edge (drag, arrow keys, double-click resets), and the widths are kept per table in the browser.
+- **Don't** take away column resizing: every column head but ID has a 16px handle on its right edge (drag or arrow keys; double-click or Enter resets), and the widths are kept per table in the browser, by the column's sort key. A resized cell shows its full text in a title.
 - **Don't** turn the board into cards above 600px. Between 600 and 1100px it scrolls sideways with ID and Name pinned.
 - **Don't** use uppercase for headings, buttons or sentences. It belongs only to small structural labels.
 - **Don't** load fonts from an external host. Both faces are served from `/fonts`.

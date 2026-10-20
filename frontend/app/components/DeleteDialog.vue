@@ -50,6 +50,11 @@ watch(open, (isOpen) => {
   }
 })
 
+/** The objects this one refers to: they are not deleted with it. */
+const kept = computed(() => (props.row ? def.segments(props.row).slice(1)
+  .filter(segment => segment.id !== undefined)
+  .map(segment => segment.title.toLowerCase()) : []))
+
 function groupLabel(group: CascadeGroup): string {
   const kind = entities[group.entity]
   return `${group.rows.length} ${(group.rows.length === 1 ? kind.singular : kind.plural).toLowerCase()}`
@@ -80,7 +85,7 @@ async function remove() {
 <template>
   <AppDialog
     v-model:open="open"
-    :title="row ? `Delete ${titleOf(def, row)}?` : 'Delete'"
+    :title="row ? `Delete ${titleOf(def, row, true)}?` : 'Delete'"
   >
     <div class="dialog__body">
       <p>
@@ -129,6 +134,12 @@ async function remove() {
           class="muted"
         >
           Nothing else depends on it, so nothing else is deleted.
+        </p>
+        <p
+          v-if="cascade !== null && kept.length > 0"
+          class="muted"
+        >
+          The {{ formatList(kept) }} it refers to {{ kept.length === 1 ? 'stays' : 'stay' }}.
         </p>
       </div>
 

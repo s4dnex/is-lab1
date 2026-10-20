@@ -131,7 +131,7 @@ async function submit() {
   <AppDialog
     v-model:open="open"
     wide
-    :title="row ? `Edit ${titleOf(def, row)}` : `New ${def.singular.toLowerCase()}`"
+    :title="row ? `Edit ${titleOf(def, row, true)}` : `New ${def.singular.toLowerCase()}`"
   >
     <form
       class="form"

@@ -402,10 +402,11 @@ export function entityOf(type: EntityType): EntityDef {
   return Object.values(entities).find(def => def.event === type)!
 }
 
-/** "Labwork #4 · Parcel tracking" */
-export function titleOf(def: EntityDef, row: Row): string {
+/** "Labwork #4 · Parcel tracking"; "labwork #4 · Parcel tracking" inside a sentence. */
+export function titleOf(def: EntityDef, row: Row, inSentence = false): string {
+  const kind = inSentence ? def.singular.toLowerCase() : def.singular
   const name = def.name(row)
-  return name ? `${def.singular} #${row.id} · ${name}` : `${def.singular} #${row.id}`
+  return name ? `${kind} #${row.id} · ${name}` : `${kind} #${row.id}`
 }
 
 /** "#4 · Parcel tracking", the text of an option in a select. */

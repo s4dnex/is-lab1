@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.eclipse.link)
     implementation(libs.postgresql)
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
 
     compileOnly(libs.lombok)
     annotationProcessor(platform(SpringBootPlugin.BOM_COORDINATES))
@@ -51,10 +52,14 @@ tasks.jar {
     enabled = false
 }
 
-tasks.war {
-    from("/src/webapp") {
-        into("")
-    }
+val frontendBuild = layout.projectDirectory.dir("../frontend/.output/public")
 
+tasks.processResources {
+    from(frontendBuild) {
+        into("static")
+    }
+}
+
+tasks.war {
     archiveFileName = "ROOT.war"
 }

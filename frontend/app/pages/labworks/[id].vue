@@ -102,7 +102,7 @@ useHead(() => ({ title: labWork.value ? `${labWork.value.name} · Labworks` : 'L
           class="button button--primary"
           @click="formOpen = true"
         >
-          Edit labwork
+          Edit
         </button>
         <button
           class="button button--danger-quiet"
