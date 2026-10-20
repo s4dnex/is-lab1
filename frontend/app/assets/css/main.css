@@ -1,0 +1,1755 @@
+/*
+ * A gate board and a boarding pass, in the dark.
+ * Neutral near-black ground and slate panels, one ink, a steel grey for secondary text.
+ * Amber is kept for one meaning only: something has just changed. Rose means destruction.
+ * Hanken Grotesk sets the interface; JetBrains Mono sets IDs, figures and coordinates.
+ */
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('/fonts/hanken-grotesk-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --ground: #0e1012;
+  --panel: #16191c;
+  --raised: #1d2125;
+  --rule: #262b30;
+  --perforation: #3a4046;
+  --control-line: #646b73;
+  --ink: #e8e6e1;
+  --steel: #9aa1a8;
+  --faint: #858c93;
+  --alert: #f0b44c;
+  --alert-ground: #2a2317;
+  --danger: #e5848a;
+  --danger-ground: #2a191b;
+  --on-light: #111315;
+
+  --font: 'Hanken Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-body: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-xxl: 1.75rem;
+
+  --gutter: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+  --radius: 6px;
+  --radius-lg: 10px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --id-width: 4.25rem;
+  --pass-width: 24rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 100%;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--perforation) transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-size: var(--text-body);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1 {
+  font-size: var(--text-xxl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--on-light);
+}
+
+input,
+textarea {
+  caret-color: var(--ink);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.93em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  color: var(--steel);
+}
+
+.visually-hidden {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Frame and menu */
+
+.shell {
+  min-height: 100dvh;
+  padding-bottom: 5rem;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--rule);
+  background: var(--ground);
+}
+
+.topbar__nav {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topbar__link {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: 0 0.875rem;
+  color: var(--steel);
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition:
+    color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.topbar__link:first-child {
+  margin-left: -0.875rem;
+}
+
+.topbar__link:hover {
+  color: var(--ink);
+}
+
+.topbar__link.is-active {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.live {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--steel);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.live__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.live--off {
+  color: var(--danger);
+}
+
+.live--off .live__dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+.main {
+  padding: 0 var(--gutter);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin: 1.75rem 0 1.25rem;
+}
+
+.page-head h1 {
+  overflow-wrap: anywhere;
+}
+
+.page-head__count {
+  margin-left: 0.5rem;
+  color: var(--steel);
+  font-size: var(--text-body);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.find {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.find .find__input {
+  width: 5.5rem;
+}
+
+.find__error {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Buttons and links */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    transform 120ms var(--ease);
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--raised) 80%, var(--ink));
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-light);
+}
+
+.button--primary:hover {
+  background: color-mix(in srgb, var(--ink) 86%, var(--ground));
+}
+
+.button--ready {
+  border-color: var(--ink);
+}
+
+.button--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-light);
+}
+
+.button--danger:hover {
+  background: color-mix(in srgb, var(--danger) 86%, var(--ground));
+}
+
+.button--danger-quiet {
+  color: var(--danger);
+}
+
+.button--danger-quiet:hover {
+  background: var(--danger-ground);
+}
+
+.button:disabled {
+  border-color: var(--rule);
+  background: var(--panel);
+  color: var(--faint);
+  cursor: default;
+  transform: none;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--steel);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+/* Text actions: row actions and links inside text. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--steel);
+  cursor: pointer;
+  transition: color 160ms var(--ease);
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.link--strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.link--inline {
+  display: inline;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--perforation);
+  text-underline-offset: 0.2em;
+}
+
+.link--danger:hover {
+  color: var(--danger);
+}
+
+/* Form fields */
+
+.input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-md);
+  transition: border-color 160ms var(--ease);
+}
+
+.input:hover {
+  border-color: var(--steel);
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-ground);
+}
+
+.input.is-set {
+  border-color: var(--ink);
+}
+
+textarea.input {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+select.input {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239aa1a8' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='m1.5 1.75 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  text-overflow: ellipsis;
+}
+
+select.input[aria-invalid='true'] {
+  background-color: var(--danger-ground);
+}
+
+input[type='date'].input::-webkit-calendar-picker-indicator {
+  filter: invert(0.75);
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.field__label {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+.field__hint,
+.field__error,
+.field__note {
+  font-size: var(--text-sm);
+}
+
+.field__hint,
+.field__note {
+  color: var(--steel);
+}
+
+.field__error {
+  color: var(--danger);
+}
+
+.field__note--change {
+  color: var(--alert);
+}
+
+/* Filters above a board */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.filters__title {
+  flex: none;
+  color: var(--steel);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.filters__fields {
+  display: grid;
+  flex: 1 1 32rem;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.625rem;
+}
+
+.filters__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* The board and the pass next to it */
+
+.board-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--pass-width);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.board {
+  min-width: 0;
+}
+
+.board__scroll {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.board-layout__pass {
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-md);
+}
+
+.table th,
+.table td {
+  padding: 0 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--panel);
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease);
+}
+
+.table th {
+  height: 2.75rem;
+  border-bottom: 1px solid var(--perforation);
+  color: var(--steel);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.table td {
+  height: 2.875rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table .num .sort {
+  flex-direction: row-reverse;
+}
+
+/* Long text is cut to one line; the full text is in the pass and in the tooltip. */
+.table .clip {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The column that gets the space the other columns leave. */
+.table .fill {
+  width: 100%;
+  max-width: 0;
+}
+
+.table td.fill {
+  color: var(--steel);
+}
+
+/* ID and name stay in place when a narrow board is scrolled sideways. */
+.table .sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.table .sticky:first-child {
+  width: var(--id-width);
+  min-width: var(--id-width);
+}
+
+.table .sticky + .sticky {
+  left: var(--id-width);
+  box-shadow: inset -1px 0 0 var(--rule);
+}
+
+.table .actions {
+  width: 1%;
+  text-align: right;
+}
+
+.table td.actions {
+  font-size: var(--text-sm);
+}
+
+.table td.actions > * + * {
+  margin-left: 0.875rem;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort:hover,
+.sort.is-active {
+  color: var(--ink);
+}
+
+.row-select {
+  min-width: 2.5rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--steel);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr:hover td {
+  background: var(--raised);
+}
+
+.table tr.is-selected td {
+  background: var(--raised);
+}
+
+.table tr.is-selected .row-select {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A row changed a moment ago: it stays lit until the pointer or the focus comes to it. */
+.table tr.is-marked td {
+  background: var(--alert-ground);
+  border-bottom-color: transparent;
+}
+
+.table td.is-changed {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+/* A row deleted a moment ago stays in place, struck through, before it leaves. */
+.table tr.is-gone {
+  cursor: default;
+}
+
+.table tr.is-gone td {
+  background: var(--panel);
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+  border-bottom-color: transparent;
+}
+
+.table .row-note td {
+  height: auto;
+  padding-top: 0;
+  padding-bottom: 0.625rem;
+  background: var(--alert-ground);
+  color: var(--alert);
+  font-size: var(--text-sm);
+}
+
+.table .row-note--gone td {
+  background: var(--panel);
+  color: var(--danger);
+}
+
+.row-note__text {
+  position: sticky;
+  left: 0.75rem;
+  padding-left: var(--id-width);
+}
+
+.table .row-note--gone .row-note__text {
+  text-decoration: none;
+}
+
+.skeleton td span {
+  display: block;
+  width: 70%;
+  height: 0.625rem;
+  border-radius: 3px;
+  background: var(--raised);
+}
+
+/* Rows rerank in place: a moved row slides to its new position. */
+.row-move {
+  transition: transform 240ms var(--ease);
+}
+
+.row-enter-active {
+  transition: opacity 240ms var(--ease);
+}
+
+.row-enter-from {
+  opacity: 0;
+}
+
+.row-leave-active {
+  display: none;
+}
+
+.board__state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--perforation);
+  border-radius: var(--radius-lg);
+}
+
+.board__state--error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.875rem;
+  font-size: var(--text-md);
+}
+
+.pager__size {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.pager__size .input {
+  width: 4.75rem;
+}
+
+.pager__buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* The pass: an object and its linked objects, one segment each, joined by perforations. */
+
+.pass {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  transition: opacity 240ms var(--ease);
+}
+
+.pass__head {
+  position: relative;
+  display: grid;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+}
+
+.pass__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* The number of the object, the biggest figure on the pass. */
+.pass__num {
+  font-family: var(--mono);
+  font-size: 2.25rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pass__title-text {
+  min-width: 0;
+}
+
+.pass__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pass__id {
+  margin-left: auto;
+  color: var(--faint);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pass__id.is-changed {
+  color: var(--alert);
+}
+
+.pass__deleted {
+  color: var(--danger);
+  font-size: var(--text-md);
+}
+
+.pass__segment {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 1.125rem;
+  border-top: 1px dashed var(--perforation);
+}
+
+/* Notches where a pass is torn along its perforation. */
+.pass__segment::before,
+.pass__segment::after {
+  content: '';
+  position: absolute;
+  top: -0.4375rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.pass__segment::before {
+  left: -0.4375rem;
+  clip-path: inset(0 0 0 50%);
+}
+
+.pass__segment::after {
+  right: -0.4375rem;
+  clip-path: inset(0 50% 0 0);
+}
+
+.pass__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--steel);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pass__title .link {
+  gap: 0.375rem;
+  color: var(--steel);
+}
+
+.pass__title .link:hover {
+  color: var(--ink);
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+/* The fields of the object itself, as the field strip of a boarding pass: cells divided by
+   hairlines, the label above a larger value. The first cell of every line has its hairline
+   cut off. */
+.pairs--strip {
+  gap: 0.875rem 0;
+  margin-left: calc(-0.875rem - 1px);
+  clip-path: inset(0 0 0 calc(0.875rem + 1px));
+}
+
+.pairs--strip div {
+  padding-left: 0.875rem;
+  border-left: 1px solid var(--rule);
+}
+
+.pairs--strip dt {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pairs--strip dd {
+  font-size: var(--text-lg);
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.pairs div {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.pairs dt {
+  color: var(--steel);
+  font-size: var(--text-sm);
+}
+
+.pairs dd {
+  overflow-wrap: anywhere;
+  transition: color 200ms var(--ease);
+}
+
+.pairs .is-changed dd,
+.pass__note.is-changed {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.pass__note {
+  display: grid;
+  gap: 0.125rem;
+  max-width: 65ch;
+  font-size: var(--text-body);
+}
+
+.pass__note-label {
+  color: var(--steel);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.pass__list {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.pass__list .link {
+  display: inline;
+  color: var(--ink);
+}
+
+.pass__list .link:hover {
+  color: var(--steel);
+}
+
+.pass__list .mono {
+  color: var(--steel);
+}
+
+.pass--deleted .pairs dd,
+.pass--deleted .pass__name,
+.pass--deleted .pass__note {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+/* A pass laid out sideways is torn along the perforation under its head: the notches are there. */
+.pass--page .pass__head::before,
+.pass--page .pass__head::after {
+  content: '';
+  position: absolute;
+  bottom: -0.4375rem;
+  z-index: 1;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.pass--page .pass__head::before {
+  left: -0.4375rem;
+  clip-path: inset(0 0 0 50%);
+}
+
+.pass--page .pass__head::after {
+  right: -0.4375rem;
+  clip-path: inset(0 50% 0 0);
+}
+
+/* The pass of a page of its own: the segments side by side, the object itself on two columns. */
+.pass--page {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+@media (max-width: 1099px) {
+  .pass--page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .pass--page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pass--page .pass__head {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding: 1.5rem 1.5rem 1.375rem;
+}
+
+.pass--page .pass__name {
+  font-size: var(--text-xxl);
+}
+
+.pass--page .pass__num {
+  font-size: 2.75rem;
+}
+
+.pass--page .pass__segment {
+  margin-left: -1px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-left: 1px dashed var(--perforation);
+}
+
+.pass--page .pass__segment::before,
+.pass--page .pass__segment::after {
+  content: none;
+}
+
+.pass--page .pass__segment--own {
+  grid-column: span 2;
+}
+
+.crumbs {
+  margin: 1.5rem 0 1rem;
+  font-size: var(--text-md);
+}
+
+/* Windows */
+
+.dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+}
+
+.dialog--wide {
+  width: min(42rem, calc(100vw - 2rem));
+}
+
+.dialog:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(6 7 8 / 0.72);
+}
+
+.dialog[open] {
+  animation: rise 220ms var(--ease);
+}
+
+.dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 0.25rem 1.5rem;
+}
+
+.dialog__head h2 {
+  padding-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.dialog__body {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px dashed var(--perforation);
+}
+
+.dialog__summary {
+  margin-right: auto;
+  color: var(--danger);
+  font-size: var(--text-md);
+}
+
+.form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.125rem 1rem;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.form__failure {
+  color: var(--danger);
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius);
+  background: var(--alert-ground);
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.banner .icon {
+  color: var(--alert);
+}
+
+.banner span {
+  flex: 1 1 16rem;
+}
+
+.banner .link {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.banner--danger {
+  background: var(--danger-ground);
+}
+
+.banner--danger .icon {
+  color: var(--danger);
+}
+
+.cascade {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.cascade__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.cascade__list {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 12rem;
+  overflow-y: auto;
+  font-size: var(--text-md);
+}
+
+.cascade__list .mono {
+  color: var(--steel);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Special operations */
+
+.operations {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.operation {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 22rem);
+  gap: 1rem 2.5rem;
+  align-items: start;
+  padding: 1.5rem;
+}
+
+.operation + .operation {
+  border-top: 1px dashed var(--perforation);
+}
+
+.operation__about {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.operation__about p {
+  max-width: 60ch;
+  font-size: var(--text-md);
+}
+
+.operation__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.operation__controls .field {
+  flex: 1 1 13rem;
+}
+
+.operation__controls .field--short {
+  flex: 0 0 6rem;
+}
+
+.operation__hint {
+  flex-basis: 100%;
+}
+
+.result {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  min-height: 4.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ground);
+  font-size: var(--text-md);
+}
+
+.result__value {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.result__value.mono {
+  font-size: var(--text-xxl);
+  font-weight: 600;
+}
+
+.result--stale .result__value {
+  color: var(--faint);
+}
+
+.result__stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  color: var(--alert);
+}
+
+.result__stale .link {
+  color: var(--alert);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.result__time,
+.result__empty {
+  color: var(--faint);
+}
+
+.result__time {
+  margin-top: 0.375rem;
+  font-size: var(--text-sm);
+}
+
+.result__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--danger);
+}
+
+.result__error .icon {
+  margin-top: 0.125rem;
+}
+
+/* Notices about changes and failures */
+
+.toasts {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 10;
+  display: grid;
+  gap: 0.5rem;
+  width: min(var(--pass-width), calc(100vw - 2 * var(--gutter)));
+}
+
+.toast {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--perforation);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+.toast__mark {
+  display: grid;
+  place-items: center;
+  background: var(--alert);
+  color: var(--on-light);
+}
+
+.toast--error .toast__mark {
+  background: var(--danger);
+}
+
+.toast__text {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem;
+  font-size: var(--text-md);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.toast__meta {
+  color: var(--steel);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.toast__close {
+  margin: 0.375rem 0.375rem 0 0;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    opacity 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+/* Change of page */
+
+.page-enter-active {
+  transition: opacity 180ms var(--ease);
+}
+
+.page-leave-active {
+  transition: opacity 80ms var(--ease);
+}
+
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+
+/* A laptop screen: the pass gets narrower and the board tighter, so that every column of the
+   board fits next to the pass. */
+@media (max-width: 1599px) {
+  :root {
+    --pass-width: 20rem;
+    --id-width: 3.5rem;
+  }
+
+  .board-layout {
+    gap: 1rem;
+  }
+
+  .table th,
+  .table td {
+    padding: 0 0.5rem;
+  }
+
+  .table .clip {
+    max-width: 8.5rem;
+  }
+
+  .table .fill {
+    max-width: 8rem;
+  }
+
+  /* A head of two words takes two lines rather than the width of its column. */
+  .table th {
+    letter-spacing: 0.04em;
+    white-space: normal;
+  }
+
+  .table th .sort {
+    text-align: left;
+  }
+
+  .table th.num .sort {
+    text-align: right;
+  }
+
+  .table td.actions > * + * {
+    margin-left: 0.625rem;
+  }
+
+  .table th .sort {
+    gap: 0.125rem;
+  }
+
+  .table th .sort .icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: 0.75rem;
+  }
+
+  .row-select {
+    min-width: 0;
+  }
+
+  /* When the board still scrolls sideways, the actions stay at its right edge. */
+  .table .actions {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    box-shadow: inset 1px 0 0 var(--rule);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1599px) {
+  :root {
+    --pass-width: 19rem;
+    --id-width: 3rem;
+  }
+}
+
+/* The row actions lead to the page of the object from a phone only; elsewhere the pass next to
+   the board has the link. */
+@media (min-width: 600px) {
+  .actions__view {
+    display: none;
+  }
+}
+
+/* Half a laptop screen: the pass moves under the board and lays its segments out side by side,
+   torn along the perforation under its head. */
+@media (max-width: 1099px) {
+  .board-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pass:not(.pass--page) {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
+
+  .pass:not(.pass--page) .pass__head {
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .pass:not(.pass--page) .pass__segment {
+    flex: 1 1 15rem;
+    margin-left: -1px;
+    border-left: 1px dashed var(--perforation);
+  }
+
+  .pass:not(.pass--page) .pass__segment::before,
+  .pass:not(.pass--page) .pass__segment::after {
+    content: none;
+  }
+
+  .pass:not(.pass--page) .pass__head::before,
+  .pass:not(.pass--page) .pass__head::after {
+    content: '';
+    position: absolute;
+    bottom: -0.4375rem;
+    z-index: 1;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background: var(--ground);
+  }
+
+  .pass:not(.pass--page) .pass__head::before {
+    left: -0.4375rem;
+    clip-path: inset(0 0 0 50%);
+  }
+
+  .pass:not(.pass--page) .pass__head::after {
+    right: -0.4375rem;
+    clip-path: inset(0 50% 0 0);
+  }
+}
+
+/* Half a laptop screen: the board keeps its columns and scrolls sideways with ID and name
+   in place. */
+@media (max-width: 1279px) {
+  .table .fill {
+    width: auto;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .operation {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .operation__about {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 899px) {
+  .page-head {
+    margin-top: 1.25rem;
+  }
+
+  .filters__title {
+    flex-basis: 100%;
+  }
+
+  .filters__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .pass--page .pass__segment--own {
+    grid-column: auto;
+  }
+
+  .operation {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.25rem;
+  }
+
+  .live__time {
+    display: none;
+  }
+
+  .pager__buttons {
+    margin-left: 0;
+  }
+}
+
+/* A phone: every row becomes a block of "column: value" lines. */
+@media (max-width: 599px) {
+  .topbar__nav {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  .live__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pass--page .pass__head,
+  .pass:not(.pass--page) .pass__head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board__scroll {
+    border: 0;
+    background: none;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table tr {
+    margin-bottom: 0.625rem;
+    padding: 0.5rem 0;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+
+  .table tr.row-note {
+    margin-top: -0.625rem;
+    padding-top: 0;
+    border-top: 0;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+
+  .table td,
+  .table .sticky,
+  .table .sticky:first-child,
+  .table .fill,
+  .table .clip {
+    position: static;
+    min-width: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    width: auto;
+    max-width: none;
+    height: auto;
+    padding: 0.3rem 1rem;
+    border: 0;
+    background: none !important;
+    box-shadow: none !important;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table td:not(.actions)::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--steel);
+    font-family: var(--font);
+    font-size: var(--text-md);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-align: left;
+  }
+
+  .table td {
+    align-items: baseline;
+  }
+
+  .row-select {
+    min-width: 0;
+    padding: 0;
+    text-align: right;
+  }
+
+  .table td.actions {
+    justify-content: flex-start;
+    width: auto;
+  }
+
+  .row-note__text {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

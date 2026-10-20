@@ -1,0 +1,334 @@
+<script setup lang="ts">
+import type { LabWork, Person } from '~/types/api'
+import type { Row } from '~/utils/entities'
+
+// The special operations. Each of them is a database function called by the server.
+const { api } = useApi()
+const { remember } = useOwnActions()
+
+const sum = useOperation(() => api<{ sum: number }>('/api/labworks/minimal-point-sum'))
+
+const maxDescription = useOperation(() => api<LabWork>('/api/labworks/max-description'))
+
+const authorId = ref('')
+const countedAuthor = ref('')
+const count = useOperation(async () => {
+  const result = await api<{ count: number }>(`/api/persons/${authorId.value}/labworks/count`)
+  countedAuthor.value = knownName('PERSON', Number(authorId.value)) ?? `person #${authorId.value}`
+  return result
+})
+
+const loweredId = ref('')
+const steps = ref('1')
+const stepsError = computed(() => (/^\d+$/.test(steps.value.trim()) && Number(steps.value) >= 1
+  ? ''
+  : 'Steps must be a whole number of at least 1.'))
+const stepsTouched = ref(false)
+const lowered = useOperation(() => {
+  remember('LAB_WORK', Number(loweredId.value))
+  return api<LabWork>(`/api/labworks/${loweredId.value}/difficulty`, {
+    method: 'PATCH',
+    body: { steps: Number(steps.value) },
+  })
+})
+
+function lower() {
+  stepsTouched.value = true
+  if (!stepsError.value) {
+    lowered.execute()
+  }
+}
+
+const addedId = ref('')
+const disciplineId = ref('')
+const added = useOperation(() => {
+  remember('LAB_WORK', Number(addedId.value))
+  return api<LabWork>(`/api/disciplines/${disciplineId.value}/labworks/${addedId.value}`, { method: 'PUT' })
+})
+
+function withDifficulty(row: Row): string {
+  const work = row as LabWork
+  return `#${work.id} · ${work.name} (${work.difficulty ? formatEnum(work.difficulty) : 'no difficulty'})`
+}
+
+function withDiscipline(row: Row): string {
+  const work = row as LabWork
+  return `#${work.id} · ${work.name} (${work.discipline ? work.discipline.name : 'no discipline'})`
+}
+
+function personLabel(row: Row): string {
+  const person = row as Person
+  return `#${person.id} · ${person.name}`
+}
+</script>
+
+<template>
+  <section>
+    <header class="page-head">
+      <h1>
+        Operations
+        <span class="page-head__count">each one is a database function called by the server</span>
+      </h1>
+    </header>
+
+    <div class="operations">
+      <section
+        class="operation"
+        aria-labelledby="op-sum"
+      >
+        <div class="operation__about">
+          <h2 id="op-sum">
+            Sum of minimal points
+          </h2>
+          <p class="muted">
+            Adds up the minimal point of every lab work.
+          </p>
+        </div>
+        <div class="operation__controls">
+          <button
+            class="button button--primary"
+            :disabled="sum.pending"
+            @click="sum.execute"
+          >
+            Calculate
+          </button>
+        </div>
+        <OperationResult :operation="sum">
+          <template v-if="sum.result">
+            <p class="result__value mono">
+              {{ sum.result.sum }}
+            </p>
+            <p class="muted">
+              minimal points over all lab works
+            </p>
+          </template>
+        </OperationResult>
+      </section>
+
+      <section
+        class="operation"
+        aria-labelledby="op-max"
+      >
+        <div class="operation__about">
+          <h2 id="op-max">
+            Maximum description
+          </h2>
+          <p class="muted">
+            Finds a lab work whose description is the greatest when descriptions are compared as strings.
+          </p>
+        </div>
+        <div class="operation__controls">
+          <button
+            class="button button--primary"
+            :disabled="maxDescription.pending"
+            @click="maxDescription.execute"
+          >
+            Find
+          </button>
+        </div>
+        <OperationResult :operation="maxDescription">
+          <template v-if="maxDescription.result">
+            <p class="result__value">
+              <NuxtLink
+                class="link link--strong"
+                :to="`/labworks/${maxDescription.result.id}`"
+              >
+                <span class="mono">#{{ maxDescription.result.id }}</span> {{ maxDescription.result.name }}
+              </NuxtLink>
+            </p>
+            <p class="muted">
+              “{{ maxDescription.result.description }}”
+            </p>
+          </template>
+        </OperationResult>
+      </section>
+
+      <section
+        class="operation"
+        aria-labelledby="op-count"
+      >
+        <div class="operation__about">
+          <h2 id="op-count">
+            Lab works of an author
+          </h2>
+          <p class="muted">
+            Counts the lab works written by the chosen person.
+          </p>
+        </div>
+        <div class="operation__controls">
+          <div class="field">
+            <label
+              class="field__label"
+              for="op-count-author"
+            >Author</label>
+            <RefSelect
+              id="op-count-author"
+              v-model="authorId"
+              entity="persons"
+              placeholder="Choose a person"
+              :label="personLabel"
+            />
+          </div>
+          <button
+            class="button button--primary"
+            :disabled="count.pending || authorId === ''"
+            @click="count.execute"
+          >
+            Count
+          </button>
+        </div>
+        <OperationResult :operation="count">
+          <template v-if="count.result">
+            <p class="result__value mono">
+              {{ count.result.count }}
+            </p>
+            <p class="muted">
+              {{ count.result.count === 1 ? 'lab work' : 'lab works' }} by {{ countedAuthor }}
+            </p>
+          </template>
+        </OperationResult>
+      </section>
+
+      <section
+        class="operation"
+        aria-labelledby="op-lower"
+      >
+        <div class="operation__about">
+          <h2 id="op-lower">
+            Lower the difficulty
+          </h2>
+          <p class="muted">
+            Moves a lab work the given number of steps towards Very easy on the scale
+            Very easy, Impossible, Insane, Hopeless, Terrible.
+          </p>
+        </div>
+        <div class="operation__controls">
+          <div class="field">
+            <label
+              class="field__label"
+              for="op-lower-work"
+            >Lab work</label>
+            <RefSelect
+              id="op-lower-work"
+              v-model="loweredId"
+              entity="labworks"
+              placeholder="Choose a lab work"
+              :label="withDifficulty"
+            />
+          </div>
+          <div class="field field--short">
+            <label
+              class="field__label"
+              for="op-lower-steps"
+            >Steps</label>
+            <input
+              id="op-lower-steps"
+              v-model="steps"
+              class="input mono"
+              inputmode="numeric"
+              autocomplete="off"
+              :aria-invalid="stepsTouched && stepsError !== ''"
+              aria-describedby="op-lower-steps-hint"
+              @blur="stepsTouched = true"
+            >
+          </div>
+          <button
+            class="button button--primary"
+            :disabled="lowered.pending || loweredId === ''"
+            @click="lower"
+          >
+            Lower
+          </button>
+          <p
+            id="op-lower-steps-hint"
+            :class="stepsTouched && stepsError ? 'field__error' : 'field__hint'"
+            class="operation__hint"
+          >
+            {{ stepsTouched && stepsError ? stepsError : 'Steps: whole number, at least 1.' }}
+          </p>
+        </div>
+        <OperationResult :operation="lowered">
+          <template v-if="lowered.result">
+            <p class="result__value">
+              {{ lowered.result.difficulty ? formatEnum(lowered.result.difficulty) : 'No difficulty' }}
+            </p>
+            <p class="muted">
+              is now the difficulty of
+              <NuxtLink
+                class="link link--inline"
+                :to="`/labworks/${lowered.result.id}`"
+              >
+                #{{ lowered.result.id }} {{ lowered.result.name }}
+              </NuxtLink>
+            </p>
+          </template>
+        </OperationResult>
+      </section>
+
+      <section
+        class="operation"
+        aria-labelledby="op-add"
+      >
+        <div class="operation__about">
+          <h2 id="op-add">
+            Add to a discipline
+          </h2>
+          <p class="muted">
+            Puts a lab work into the programme of a discipline. A lab work of another discipline is moved.
+          </p>
+        </div>
+        <div class="operation__controls">
+          <div class="field">
+            <label
+              class="field__label"
+              for="op-add-work"
+            >Lab work</label>
+            <RefSelect
+              id="op-add-work"
+              v-model="addedId"
+              entity="labworks"
+              placeholder="Choose a lab work"
+              :label="withDiscipline"
+            />
+          </div>
+          <div class="field">
+            <label
+              class="field__label"
+              for="op-add-discipline"
+            >Discipline</label>
+            <RefSelect
+              id="op-add-discipline"
+              v-model="disciplineId"
+              entity="disciplines"
+              placeholder="Choose a discipline"
+            />
+          </div>
+          <button
+            class="button button--primary"
+            :disabled="added.pending || addedId === '' || disciplineId === ''"
+            @click="added.execute"
+          >
+            Add
+          </button>
+        </div>
+        <OperationResult :operation="added">
+          <template v-if="added.result">
+            <p class="result__value">
+              {{ added.result.discipline!.name }}
+            </p>
+            <p class="muted">
+              now has
+              <NuxtLink
+                class="link link--inline"
+                :to="`/labworks/${added.result.id}`"
+              >
+                #{{ added.result.id }} {{ added.result.name }}
+              </NuxtLink>
+              in its programme
+            </p>
+          </template>
+        </OperationResult>
+      </section>
+    </div>
+  </section>
+</template>
