@@ -2,7 +2,6 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {
     java
-    war
     alias(libs.plugins.spring.boot)
 }
 
@@ -23,9 +22,6 @@ dependencies {
     compileOnly(libs.lombok)
     annotationProcessor(platform(SpringBootPlugin.BOM_COORDINATES))
     annotationProcessor(libs.lombok)
-
-    providedRuntime(platform(SpringBootPlugin.BOM_COORDINATES))
-    providedRuntime(libs.spring.boot.starter.tomcat)
 }
 
 configurations.all {
@@ -58,8 +54,4 @@ tasks.processResources {
     from(frontendBuild) {
         into("static")
     }
-}
-
-tasks.war {
-    archiveFileName = "ROOT.war"
 }
