@@ -1,5 +1,5 @@
 spring:
   datasource:
     url: jdbc:postgresql://pg:5432/studs
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
