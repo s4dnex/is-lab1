@@ -18,7 +18,6 @@ import java.util.Map;
 @EnableJpaRepositories("sadnex.is.repository")
 @EnableTransactionManagement
 public class PersistenceConfig {
-
     @Bean
     public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
@@ -26,17 +25,10 @@ public class PersistenceConfig {
         factory.setPackagesToScan("sadnex.is.entity");
         factory.setJpaVendorAdapter(new EclipseLinkJpaVendorAdapter());
         factory.setJpaPropertyMap(Map.of(
-                // Entity classes are used as they are: there is no load-time weaver to instrument them.
                 PersistenceUnitProperties.WEAVING, "false",
-                // Database functions change rows behind the back of the ORM,
-                // so entities must not outlive the transaction that loaded them.
                 PersistenceUnitProperties.CACHE_SHARED_DEFAULT, "false",
-                // The tables are created from the entity classes, unless they already exist.
                 PersistenceUnitProperties.DDL_GENERATION, PersistenceUnitProperties.CREATE_ONLY,
-                // Connect and create the tables when the factory is built rather than on first use.
                 PersistenceUnitProperties.DEPLOY_ON_STARTUP, "true",
-                // EclipseLink logs every database error as a warning, including the ones the special
-                // operations raise on purpose. Errors that are not expected are logged by the error handler.
                 PersistenceUnitProperties.LOGGING_LOGGER, "JavaLogger",
                 PersistenceUnitProperties.LOGGING_LEVEL, "SEVERE"
         ));

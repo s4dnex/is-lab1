@@ -11,7 +11,6 @@ import java.util.List;
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 public class WebConfig implements WebMvcConfigurer {
-
     private final List<String> allowedOrigins;
 
     public WebConfig(@Value("${app.cors.allowed-origins:}") List<String> allowedOrigins) {

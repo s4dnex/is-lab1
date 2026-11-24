@@ -15,7 +15,6 @@ import java.sql.Statement;
 
 @Component
 public class DatabaseFunctionsInitializer {
-
     private final DataSource dataSource;
     private final Resource script;
 
