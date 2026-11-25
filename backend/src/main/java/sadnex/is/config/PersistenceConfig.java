@@ -18,8 +18,8 @@ import java.util.Map;
 @EnableJpaRepositories("sadnex.is.repository")
 @EnableTransactionManagement
 public class PersistenceConfig {
-    @Bean
-    public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+    @Bean("entityManagerFactory")
+    public LocalContainerEntityManagerFactoryBean getEntityManagerFactory(DataSource dataSource) {
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
         factory.setPackagesToScan("sadnex.is.entity");
@@ -35,8 +35,8 @@ public class PersistenceConfig {
         return factory;
     }
 
-    @Bean
-    public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
+    @Bean("transactionManager")
+    public PlatformTransactionManager getTransactionManager(EntityManagerFactory entityManagerFactory) {
         return new JpaTransactionManager(entityManagerFactory);
     }
 }
