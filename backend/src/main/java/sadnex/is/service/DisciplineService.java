@@ -1,24 +1,26 @@
 package sadnex.is.service;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import sadnex.is.dto.DisciplineRequest;
 import sadnex.is.dto.DisciplineResponse;
 import sadnex.is.dto.PageResponse;
 import sadnex.is.entity.Discipline;
 import sadnex.is.entity.LabWork;
+import sadnex.is.event.ChangeAction;
+import sadnex.is.event.ChangeEvent;
 import sadnex.is.event.ChangeEventPublisher;
 import sadnex.is.event.EntityType;
 import sadnex.is.exception.NotFoundException;
 import sadnex.is.mapper.DisciplineMapper;
 import sadnex.is.repository.DisciplineRepository;
-import sadnex.is.repository.Specifications;
 
 import java.util.List;
 
 @Service
-@Transactional(readOnly = true)
 public class DisciplineService {
     private final DisciplineRepository disciplineRepository;
     private final DisciplineMapper mapper;
@@ -32,14 +34,19 @@ public class DisciplineService {
         this.events = events;
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<DisciplineResponse> findAll(String name, Pageable pageable) {
-        return PageResponse.of(
-                disciplineRepository.findAll(Specifications.disciplinesNamed(name), pageable),
-                mapper::toResponse);
+        Specification<Discipline> matching = (root, query, cb) -> StringUtils.hasLength(name)
+                ? cb.equal(root.get("name"), name)
+                : cb.conjunction();
+        return PageResponse.of(disciplineRepository.findAll(matching, pageable), mapper::toResponse);
     }
 
+    @Transactional(readOnly = true)
     public DisciplineResponse findById(Long id) {
-        return mapper.toResponse(getDiscipline(id));
+        return disciplineRepository.findById(id)
+                .map(mapper::toResponse)
+                .orElseThrow(() -> NotFoundException.withDisciplineMessage(id));
     }
 
     @Transactional
@@ -47,30 +54,31 @@ public class DisciplineService {
         Discipline discipline = new Discipline();
         mapper.apply(request, discipline);
         disciplineRepository.saveAndFlush(discipline);
-        events.created(EntityType.DISCIPLINE, discipline.getId());
-        return mapper.toResponse(discipline);
+        DisciplineResponse response = mapper.toResponse(discipline);
+        events.publish(new ChangeEvent(EntityType.DISCIPLINE, ChangeAction.CREATED, discipline.getId(), response));
+        return response;
     }
 
     @Transactional
     public DisciplineResponse update(Long id, DisciplineRequest request) {
-        Discipline discipline = getDiscipline(id);
+        Discipline discipline = disciplineRepository.findById(id)
+                .orElseThrow(() -> NotFoundException.withDisciplineMessage(id));
         mapper.apply(request, discipline);
         disciplineRepository.flush();
-        events.updated(EntityType.DISCIPLINE, id);
-        return mapper.toResponse(discipline);
+        DisciplineResponse response = mapper.toResponse(discipline);
+        events.publish(new ChangeEvent(EntityType.DISCIPLINE, ChangeAction.UPDATED, id, response));
+        return response;
     }
-    
+
     @Transactional
     public void delete(Long id) {
-        Discipline discipline = getDiscipline(id);
+        Discipline discipline = disciplineRepository.findById(id)
+                .orElseThrow(() -> NotFoundException.withDisciplineMessage(id));
         List<Integer> labWorkIds = discipline.getLabWorks().stream().map(LabWork::getId).toList();
         disciplineRepository.delete(discipline);
         disciplineRepository.flush();
-        events.deleted(EntityType.LAB_WORK, labWorkIds);
-        events.deleted(EntityType.DISCIPLINE, id);
-    }
-
-    private Discipline getDiscipline(Long id) {
-        return disciplineRepository.findById(id).orElseThrow(() -> NotFoundException.discipline(id));
+        labWorkIds.forEach(labWorkId -> events.publish(
+                new ChangeEvent(EntityType.LABWORK, ChangeAction.DELETED, labWorkId, null)));
+        events.publish(new ChangeEvent(EntityType.DISCIPLINE, ChangeAction.DELETED, id, null));
     }
 }

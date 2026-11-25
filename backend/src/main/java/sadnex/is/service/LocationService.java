@@ -1,25 +1,27 @@
 package sadnex.is.service;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import sadnex.is.dto.LocationRequest;
 import sadnex.is.dto.LocationResponse;
 import sadnex.is.dto.PageResponse;
 import sadnex.is.entity.LabWork;
 import sadnex.is.entity.Location;
 import sadnex.is.entity.Person;
+import sadnex.is.event.ChangeAction;
+import sadnex.is.event.ChangeEvent;
 import sadnex.is.event.ChangeEventPublisher;
 import sadnex.is.event.EntityType;
 import sadnex.is.exception.NotFoundException;
 import sadnex.is.mapper.LocationMapper;
 import sadnex.is.repository.LocationRepository;
-import sadnex.is.repository.Specifications;
 
 import java.util.List;
 
 @Service
-@Transactional(readOnly = true)
 public class LocationService {
     private final LocationRepository locationRepository;
     private final LocationMapper mapper;
@@ -33,14 +35,19 @@ public class LocationService {
         this.events = events;
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<LocationResponse> findAll(String name, Pageable pageable) {
-        return PageResponse.of(
-                locationRepository.findAll(Specifications.locationsNamed(name), pageable),
-                mapper::toResponse);
+        Specification<Location> matching = (root, query, cb) -> StringUtils.hasLength(name)
+                ? cb.equal(root.get("name"), name)
+                : cb.conjunction();
+        return PageResponse.of(locationRepository.findAll(matching, pageable), mapper::toResponse);
     }
 
+    @Transactional(readOnly = true)
     public LocationResponse findById(Long id) {
-        return mapper.toResponse(getLocation(id));
+        return locationRepository.findById(id)
+                .map(mapper::toResponse)
+                .orElseThrow(() -> NotFoundException.withLocationMessage(id));
     }
 
     @Transactional
@@ -48,22 +55,26 @@ public class LocationService {
         Location location = new Location();
         mapper.apply(request, location);
         locationRepository.saveAndFlush(location);
-        events.created(EntityType.LOCATION, location.getId());
-        return mapper.toResponse(location);
+        LocationResponse response = mapper.toResponse(location);
+        events.publish(new ChangeEvent(EntityType.LOCATION, ChangeAction.CREATED, location.getId(), response));
+        return response;
     }
 
     @Transactional
     public LocationResponse update(Long id, LocationRequest request) {
-        Location location = getLocation(id);
+        Location location = locationRepository.findById(id)
+                .orElseThrow(() -> NotFoundException.withLocationMessage(id));
         mapper.apply(request, location);
         locationRepository.flush();
-        events.updated(EntityType.LOCATION, id);
-        return mapper.toResponse(location);
+        LocationResponse response = mapper.toResponse(location);
+        events.publish(new ChangeEvent(EntityType.LOCATION, ChangeAction.UPDATED, id, response));
+        return response;
     }
-    
+
     @Transactional
     public void delete(Long id) {
-        Location location = getLocation(id);
+        Location location = locationRepository.findById(id)
+                .orElseThrow(() -> NotFoundException.withLocationMessage(id));
         List<Long> personIds = location.getPersons().stream().map(Person::getId).toList();
         List<Integer> labWorkIds = location.getPersons().stream()
                 .flatMap(person -> person.getLabWorks().stream())
@@ -71,12 +82,10 @@ public class LocationService {
                 .toList();
         locationRepository.delete(location);
         locationRepository.flush();
-        events.deleted(EntityType.LAB_WORK, labWorkIds);
-        events.deleted(EntityType.PERSON, personIds);
-        events.deleted(EntityType.LOCATION, id);
-    }
-
-    private Location getLocation(Long id) {
-        return locationRepository.findById(id).orElseThrow(() -> NotFoundException.location(id));
+        labWorkIds.forEach(labWorkId -> events.publish(
+                new ChangeEvent(EntityType.LABWORK, ChangeAction.DELETED, labWorkId, null)));
+        personIds.forEach(personId -> events.publish(
+                new ChangeEvent(EntityType.PERSON, ChangeAction.DELETED, personId, null)));
+        events.publish(new ChangeEvent(EntityType.LOCATION, ChangeAction.DELETED, id, null));
     }
 }
