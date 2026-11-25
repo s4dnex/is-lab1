@@ -5,8 +5,9 @@ get:
   description: |
     A [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html)
     stream. Each committed modification produces one `change` event whose `data` is a
-    JSON-encoded `ChangeEvent`. Objects removed by a cascading deletion are reported
-    individually. Comment lines are sent periodically to keep the connection alive.
+    JSON-encoded `ChangeEvent`, which carries the created or updated object itself.
+    Objects removed by a cascading deletion are reported individually. Comment lines are
+    sent periodically to keep the connection alive.
   responses:
     '200':
       description: The event stream.
@@ -16,4 +17,7 @@ get:
             type: string
           example: |
             event: change
-            data: {"entity":"LAB_WORK","action":"CREATED","id":42}
+            data: {"entity":"COORDINATES","action":"CREATED","id":7,"data":{"id":7,"x":12,"y":-3}}
+
+            event: change
+            data: {"entity":"COORDINATES","action":"DELETED","id":7,"data":null}

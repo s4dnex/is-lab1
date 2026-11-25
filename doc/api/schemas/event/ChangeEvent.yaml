@@ -1,6 +1,6 @@
 type: object
 description: Payload of a `change` event of the `/api/events` stream.
-required: [ entity, action, id ]
+required: [ entity, action, id, data ]
 properties:
   entity:
     type: string
@@ -11,3 +11,13 @@ properties:
   id:
     type: integer
     format: int64
+  data:
+    description: |
+      The object as it is after the occurred event, so clients don't need to request it.
+    anyOf:
+      - $ref: "../../openapi.yaml#/components/schemas/LabWork"
+      - $ref: "../../openapi.yaml#/components/schemas/Coordinates"
+      - $ref: "../../openapi.yaml#/components/schemas/Discipline"
+      - $ref: "../../openapi.yaml#/components/schemas/Person"
+      - $ref: "../../openapi.yaml#/components/schemas/Location"
+      - type: "null"
