@@ -14,10 +14,6 @@ import sadnex.is.exception.MalformedParametersException;
 
 import java.io.IOException;
 
-/**
- * Rejects requests whose parameters cannot be decoded. The servlet container decodes them
- * lazily and fails wherever they are first read, which would otherwise surface as a server error.
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class MalformedParametersFilter extends OncePerRequestFilter {
