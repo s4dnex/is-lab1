@@ -1,7 +1,7 @@
 package sadnex.is.event;
 
 public enum EntityType {
-    LAB_WORK,
+    LABWORK,
     COORDINATES,
     DISCIPLINE,
     PERSON,
