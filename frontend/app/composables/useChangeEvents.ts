@@ -32,7 +32,12 @@ function connect(baseURL: string) {
     lost = true
   }
   source.addEventListener('change', (message) => {
-    batch.push(JSON.parse(message.data) as ChangeEvent)
+    const event = JSON.parse(message.data) as ChangeEvent
+    // The event carries the object, so its name is known before any listener needs it.
+    if (event.data) {
+      rememberNames(entityOf(event.entity), [event.data])
+    }
+    batch.push(event)
     // A cascading deletion reports every removed object, so the events are delivered together.
     clearTimeout(timer)
     timer = setTimeout(() => {

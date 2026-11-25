@@ -27,14 +27,18 @@ async function load() {
     options.value = await fetchAll<Row>(def.path)
     rememberNames(def, options.value)
     loaded.value = true
-    // The chosen object may have been deleted by another user.
-    if (value.value && !options.value.some(option => String(option.id) === value.value)) {
-      value.value = ''
-      vanished.value = true
-    }
+    checkChosen()
   }
   catch {
     options.value = []
+  }
+}
+
+/** The chosen object may have been deleted by another user. */
+function checkChosen() {
+  if (value.value && !options.value.some(option => String(option.id) === value.value)) {
+    value.value = ''
+    vanished.value = true
   }
 }
 
@@ -44,9 +48,37 @@ watch(value, () => {
   }
 })
 
+// The options are loaded once; the change events carry the changed objects, so they are
+// applied here without asking the server again.
 useChangeEvents((events) => {
-  if (events.length === 0 || events.some(event => def.reloadOn.includes(event.entity))) {
+  // After a lost connection the missed events are unknown.
+  if (events.length === 0 || !loaded.value) {
     load()
+    return
+  }
+  let next = options.value
+  for (const event of events) {
+    if (event.entity === def.event) {
+      if (event.action === 'DELETED') {
+        next = next.filter(option => option.id !== event.id)
+      }
+      else if (event.data) {
+        next = upsertById(next, event.data)
+      }
+      else {
+        load()
+        return
+      }
+    }
+    else {
+      // An option may show a linked object, e.g. the discipline of a labwork. A deleted linked
+      // object takes the objects that refer to it along, in events of their own.
+      next = next.map(option => relink(option, event))
+    }
+  }
+  if (next !== options.value) {
+    options.value = next
+    checkChosen()
   }
 })
 onMounted(load)

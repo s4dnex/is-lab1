@@ -58,12 +58,14 @@ export interface Page<T> {
   totalPages: number
 }
 
-export type EntityType = 'LAB_WORK' | 'COORDINATES' | 'DISCIPLINE' | 'PERSON' | 'LOCATION'
+export type EntityType = 'LABWORK' | 'COORDINATES' | 'DISCIPLINE' | 'PERSON' | 'LOCATION'
 
 export interface ChangeEvent {
   entity: EntityType
   action: 'CREATED' | 'UPDATED' | 'DELETED'
   id: number
+  /** The object as it is after the change; null for a deletion. */
+  data: LabWork | Coordinates | Discipline | Person | Location | null
 }
 
 export interface Problem {

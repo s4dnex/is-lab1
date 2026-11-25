@@ -25,6 +25,8 @@ const failure = ref('')
 const saving = ref(false)
 /** What happened to the object in another window while the form was open. */
 const remote = ref<'updated' | 'deleted' | null>(null)
+/** The object as the last update event brought it. */
+let latest: Row | null = null
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -32,6 +34,7 @@ watch(open, (isOpen) => {
     errors.value = {}
     failure.value = ''
     remote.value = null
+    latest = null
   }
 })
 
@@ -40,18 +43,26 @@ useChangeEvents((events) => {
   if (!open.value || !row) {
     return
   }
+  if (events.length === 0) {
+    // Updates may have been missed while the connection was lost.
+    latest = null
+    return
+  }
   const own = events.filter(event => event.entity === def.event && event.id === row.id)
   if (own.some(event => event.action === 'DELETED')) {
     remote.value = 'deleted'
   }
   else if (own.some(event => event.action === 'UPDATED') && !isOwn(def.event, row.id)) {
+    latest = own.findLast(event => event.data)?.data ?? null
     remote.value = 'updated'
   }
 })
 
 async function reloadValues() {
   try {
-    const fresh = await api<Row>(`${def.path}/${props.row!.id}`)
+    // The event carried the object; without it (e.g. after a lost connection) it is asked for.
+    const fresh = latest ?? await api<Row>(`${def.path}/${props.row!.id}`)
+    latest = null
     values.value = toFormValues(def.fields, fresh)
     errors.value = {}
     remote.value = null

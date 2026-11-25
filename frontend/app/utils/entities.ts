@@ -1,4 +1,4 @@
-import type { Coordinates, Discipline, EntityType, LabWork, Location, Person } from '~/types/api'
+import type { ChangeEvent, Coordinates, Discipline, EntityType, LabWork, Location, Person } from '~/types/api'
 import { COLORS, DIFFICULTIES } from '~/types/api'
 
 // Every kind of object is described once here: its table columns, its form fields, how it is
@@ -82,6 +82,23 @@ export interface CascadeGroup {
 
 export type Loader = (entity: EntityKey) => Promise<Row[]>
 
+/** A kind of objects deleted together with an object. */
+export interface DependentDef {
+  entity: EntityKey
+  /**
+   * Whether `row` depends on the object `id`. `found` holds the IDs of the dependents of the
+   * kinds listed before, e.g. the persons living at a location for the labworks of those persons.
+   */
+  of: (row: Row, id: number, found: Map<EntityKey, Set<number>>) => boolean
+}
+
+function dependent<T extends Row>(
+  entity: EntityKey,
+  of: (row: T, id: number, found: Map<EntityKey, Set<number>>) => boolean,
+): DependentDef {
+  return { entity, of: of as DependentDef['of'] }
+}
+
 export interface EntityDef<T = Row> {
   key: EntityKey
   event: EntityType
@@ -96,8 +113,8 @@ export interface EntityDef<T = Row> {
   reloadOn: EntityType[]
   /** The pass of an object: the object itself and the objects linked to it. */
   segments: (row: T) => Segment[]
-  /** Finds what a deletion of the object removes as well. */
-  cascade?: (id: number, load: Loader) => Promise<CascadeGroup[]>
+  /** What a deletion of the object removes as well, kind by kind. */
+  dependents?: DependentDef[]
   /** The object has a page of its own at `/{key}/{id}`. */
   details?: boolean
 }
@@ -179,19 +196,10 @@ function disciplineSegment(discipline: Discipline | null): Segment {
   }
 }
 
-/** Labworks that point at the object through `pick`. */
-async function worksOf(load: Loader, pick: (work: LabWork) => number | undefined, ids: Set<number>) {
-  const works = (await load('labworks')) as LabWork[]
-  return works.filter((work) => {
-    const id = pick(work)
-    return id !== undefined && ids.has(id)
-  })
-}
-
 export const entities: Record<EntityKey, EntityDef> = {
   labworks: define<LabWork>({
     key: 'labworks',
-    event: 'LAB_WORK',
+    event: 'LABWORK',
     path: '/api/labworks',
     singular: 'Labwork',
     plural: 'Labworks',
@@ -249,7 +257,7 @@ export const entities: Record<EntityKey, EntityDef> = {
       },
       { key: 'description', label: 'Description', type: 'textarea', wide: true },
     ],
-    reloadOn: ['LAB_WORK', 'COORDINATES', 'DISCIPLINE', 'PERSON', 'LOCATION'],
+    reloadOn: ['LABWORK', 'COORDINATES', 'DISCIPLINE', 'PERSON', 'LOCATION'],
     segments: work => [
       workSegment(work),
       personSegment(work.author),
@@ -278,9 +286,7 @@ export const entities: Record<EntityKey, EntityDef> = {
     ],
     reloadOn: ['COORDINATES'],
     segments: row => [{ ...coordinatesSegment(row), link: undefined }],
-    cascade: async (id, load) => [
-      { entity: 'labworks', rows: await worksOf(load, work => work.coordinates.id, new Set([id])) },
-    ],
+    dependents: [dependent<LabWork>('labworks', (work, id) => work.coordinates.id === id)],
   }),
 
   disciplines: define<Discipline>({
@@ -303,9 +309,7 @@ export const entities: Record<EntityKey, EntityDef> = {
     ],
     reloadOn: ['DISCIPLINE'],
     segments: row => [{ ...disciplineSegment(row), link: undefined }],
-    cascade: async (id, load) => [
-      { entity: 'labworks', rows: await worksOf(load, work => work.discipline?.id, new Set([id])) },
-    ],
+    dependents: [dependent<LabWork>('labworks', (work, id) => work.discipline?.id === id)],
   }),
 
   persons: define<Person>({
@@ -358,9 +362,7 @@ export const entities: Record<EntityKey, EntityDef> = {
       { ...personSegment(row), title: 'Person', link: undefined },
       locationSegment(row.location, 'Location'),
     ],
-    cascade: async (id, load) => [
-      { entity: 'labworks', rows: await worksOf(load, work => work.author.id, new Set([id])) },
-    ],
+    dependents: [dependent<LabWork>('labworks', (work, id) => work.author.id === id)],
   }),
 
   locations: define<Location>({
@@ -386,15 +388,105 @@ export const entities: Record<EntityKey, EntityDef> = {
     reloadOn: ['LOCATION'],
     segments: row => [{ ...locationSegment(row, 'Location'), link: undefined }],
     // A person living at the location is deleted, and so are the labworks of that person.
-    cascade: async (id, load) => {
-      const persons = ((await load('persons')) as Person[]).filter(person => person.location?.id === id)
-      const works = await worksOf(load, work => work.author.id, new Set(persons.map(person => person.id)))
-      return [
-        { entity: 'persons', rows: persons },
-        { entity: 'labworks', rows: works },
-      ]
-    },
+    dependents: [
+      dependent<Person>('persons', (person, id) => person.location?.id === id),
+      dependent<LabWork>('labworks', (work, _id, found) => found.get('persons')!.has(work.author.id)),
+    ],
   }),
+}
+
+/** Finds what a deletion of the object `id` removes as well. */
+export async function findDependents(def: EntityDef, id: number, load: Loader): Promise<CascadeGroup[]> {
+  const found = new Map<EntityKey, Set<number>>()
+  const groups: CascadeGroup[] = []
+  for (const kind of def.dependents ?? []) {
+    const rows = (await load(kind.entity)).filter(row => kind.of(row, id, found))
+    found.set(kind.entity, new Set(rows.map(row => row.id)))
+    groups.push({ entity: kind.entity, rows })
+  }
+  return groups
+}
+
+/**
+ * The dependents of the object `id` after the changes, worked out from the objects the events
+ * carry, without asking the server. Null when they cannot be worked out and have to be found again.
+ */
+export function patchDependents(
+  def: EntityDef,
+  id: number,
+  groups: CascadeGroup[],
+  events: ChangeEvent[],
+): CascadeGroup[] | null {
+  const kinds = def.dependents ?? []
+  const next = groups.map(group => ({ entity: group.entity, rows: group.rows }))
+  const found = new Map(next.map(group => [group.entity, new Set(group.rows.map(row => row.id))]))
+  for (const event of events) {
+    const index = kinds.findIndex(kind => entities[kind.entity].event === event.entity)
+    const group = next[index]
+    if (!group) {
+      continue
+    }
+    if (event.action !== 'DELETED' && !event.data) {
+      return null
+    }
+    const known = found.get(group.entity)!
+    const was = known.has(event.id)
+    const is = event.data !== null && kinds[index]!.of(event.data, id, found)
+    // The dependents of the later kinds follow from this one (the labworks of the persons living
+    // at a location). A new object has none yet, and a deleted one takes them along in events of
+    // their own; but an object that moves in or out brings or takes objects not known here.
+    if (event.action === 'UPDATED' && was !== is && index < kinds.length - 1) {
+      return null
+    }
+    if (is) {
+      group.rows = upsertById(group.rows, event.data!)
+      known.add(event.id)
+    }
+    else {
+      group.rows = group.rows.filter(row => row.id !== event.id)
+      known.delete(event.id)
+    }
+  }
+  return next
+}
+
+/** The rows, sorted by ID, with `row` in place of the row with its ID or among them. */
+export function upsertById(rows: Row[], row: Row): Row[] {
+  const rest = rows.filter(item => item.id !== row.id)
+  const at = rest.findIndex(item => item.id > row.id)
+  rest.splice(at < 0 ? rest.length : at, 0, row)
+  return rest
+}
+
+// Properties through which an object holds a copy of a linked object.
+const LINKS: Record<string, EntityType> = {
+  coordinates: 'COORDINATES',
+  discipline: 'DISCIPLINE',
+  author: 'PERSON',
+  location: 'LOCATION',
+}
+
+/**
+ * The object with every copy of the updated linked object replaced by its new state, e.g. the
+ * location of the author of a labwork. The same object when it holds no such copy.
+ */
+export function relink<T extends Row>(row: T, event: ChangeEvent): T {
+  if (event.action !== 'UPDATED' || !event.data) {
+    return row
+  }
+  let next = row
+  for (const [key, type] of Object.entries(LINKS)) {
+    const linked = (row as unknown as Record<string, unknown>)[key]
+    if (!linked || typeof linked !== 'object') {
+      continue
+    }
+    const copy = linked as Row
+    const fresh = type === event.entity && copy.id === event.id ? event.data : relink(copy, event)
+    if (fresh !== copy) {
+      next = { ...next, [key]: fresh }
+    }
+  }
+  return next
 }
 
 /** The entity described for a kind of change event. */

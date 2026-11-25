@@ -51,12 +51,18 @@ function noticed() {
   }
 }
 
-// Objects that depend on this one.
+// Objects that depend on this one. They are loaded once for the object; after that the change
+// events, which carry the changed objects, keep them up to date without asking the server.
 const dependents = ref<CascadeGroup[]>([])
+/** Whether `dependents` are those of the shown object, not left from another one or a failure. */
+let known = false
+let requests = 0
 
 async function loadDependents() {
+  const request = ++requests
   const row = props.row
-  if (!row || !def.cascade || props.deleted) {
+  known = false
+  if (!row || !def.dependents || props.deleted) {
     dependents.value = []
     return
   }
@@ -68,18 +74,56 @@ async function loadDependents() {
     return cache.get(key)!
   }
   try {
-    const groups = await def.cascade(row.id, load)
-    if (props.row?.id === row.id) {
+    const groups = await findDependents(def, row.id, load)
+    if (request === requests) {
       dependents.value = groups
+      known = true
     }
   }
   catch {
-    dependents.value = []
+    if (request === requests) {
+      dependents.value = []
+    }
   }
 }
 
 watch(() => props.row?.id, loadDependents, { immediate: true })
-useChangeEvents(loadDependents)
+// A deleted object has no dependents left. The mark is taken off only when another object is
+// shown, and the watch above loads its dependents.
+watch(() => Boolean(props.deleted), (deleted) => {
+  if (deleted) {
+    requests++
+    known = false
+    dependents.value = []
+  }
+})
+
+/** Kinds of objects whose changes can change the dependents. */
+const watched = new Set((def.dependents ?? []).map(kind => entities[kind.entity].event))
+
+useChangeEvents((events) => {
+  const row = props.row
+  if (!row || !def.dependents || props.deleted) {
+    return
+  }
+  // After a lost connection the missed events are unknown.
+  if (events.length === 0) {
+    loadDependents()
+    return
+  }
+  const relevant = events.filter(event => watched.has(event.entity))
+  if (relevant.length === 0) {
+    return
+  }
+  // A load still on its way may have been answered before these changes.
+  const patched = known ? patchDependents(def, row.id, dependents.value, relevant) : null
+  if (patched) {
+    dependents.value = patched
+  }
+  else {
+    loadDependents()
+  }
+})
 
 function dependentsTitle(group: CascadeGroup): string {
   const plural = entities[group.entity].plural

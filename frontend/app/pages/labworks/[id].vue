@@ -30,20 +30,48 @@ async function load() {
   }
 }
 
-// Another user may change or delete the labwork or the objects linked to it.
+// Another user may change or delete the labwork or the objects linked to it. The events carry
+// the changed objects, so the labwork is updated from them without asking the server.
 useChangeEvents((events) => {
-  const removal = events.find(event => event.entity === 'LAB_WORK' && String(event.id) === id && event.action === 'DELETED')
-  if (removal && labWork.value) {
-    const cause = cascadeCause(events, 'LAB_WORK')
-    const where = isOwn('LAB_WORK', removal.id) || (cause && isOwn(cause.entity, cause.id)) ? 'here' : 'in another window'
+  if (deleted.value) {
+    return
+  }
+  // After a lost connection the missed events are unknown.
+  if (events.length === 0) {
+    load()
+    return
+  }
+  // The labwork was not found: only the labwork itself can bring it back.
+  if (!labWork.value) {
+    if (events.some(event => event.entity === 'LABWORK' && String(event.id) === id)) {
+      load()
+    }
+    return
+  }
+  const removal = events.find(event => event.entity === 'LABWORK' && String(event.id) === id && event.action === 'DELETED')
+  if (removal) {
+    const cause = cascadeCause(events, 'LABWORK')
+    const where = isOwn('LABWORK', removal.id) || (cause && isOwn(cause.entity, cause.id)) ? 'here' : 'in another window'
     deleted.value = cause
       ? `Deleted ${where} together with ${eventTitle(cause)} at ${formatTime(new Date())}.`
       : `Deleted ${where} at ${formatTime(new Date())}.`
     return
   }
-  if (!deleted.value) {
-    load()
+  // A deleted linked object deletes the labwork too, which the check above has seen.
+  let next = labWork.value
+  for (const event of events) {
+    if (event.entity === 'LABWORK' && String(event.id) === id) {
+      if (!event.data) {
+        load()
+        return
+      }
+      next = event.data as LabWork
+    }
+    else {
+      next = relink(next, event)
+    }
   }
+  labWork.value = next
 })
 onMounted(load)
 

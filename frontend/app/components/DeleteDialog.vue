@@ -25,13 +25,13 @@ const removedCount = computed(() => removed.value.reduce((sum, group) => sum + g
 
 async function findCascade() {
   cascade.value = null
-  if (!def.cascade || !props.row) {
+  if (!def.dependents || !props.row) {
     cascade.value = []
     return
   }
   const cache = new Map<EntityKey, Promise<Row[]>>()
   try {
-    cascade.value = await def.cascade(props.row.id, (key) => {
+    cascade.value = await findDependents(def, props.row.id, (key) => {
       if (!cache.has(key)) {
         cache.set(key, fetchAll<Row>(entities[key].path))
       }

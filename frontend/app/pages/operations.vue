@@ -28,7 +28,7 @@ const stepsError = computed(() => {
 })
 const stepsTouched = ref(false)
 const lowered = useOperation(() => {
-  remember('LAB_WORK', Number(loweredId.value))
+  remember('LABWORK', Number(loweredId.value))
   return api<LabWork>(`/api/labworks/${loweredId.value}/difficulty`, {
     method: 'PATCH',
     body: {steps: Number(steps.value)},
@@ -45,7 +45,7 @@ function lower() {
 const addedId = ref('')
 const disciplineId = ref('')
 const added = useOperation(() => {
-  remember('LAB_WORK', Number(addedId.value))
+  remember('LABWORK', Number(addedId.value))
   return api<LabWork>(`/api/disciplines/${disciplineId.value}/labworks/${addedId.value}`, {method: 'PUT'})
 })
 

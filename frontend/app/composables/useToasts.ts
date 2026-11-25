@@ -14,8 +14,9 @@ const LIMIT = 3
 export function useToasts() {
   function notify(text: string, options: { meta?: string, error?: boolean } = {}) {
     const id = nextId++
-    toasts.value = [...toasts.value, { id, text, meta: options.meta, kind: options.error ? 'error' : 'change' }]
-      .slice(-LIMIT)
+    // A separate typed constant: inside `[...].slice()` the literal 'change' would widen to string.
+    const toast: Toast = { id, text, meta: options.meta, kind: options.error ? 'error' : 'change' }
+    toasts.value = [...toasts.value, toast].slice(-LIMIT)
     setTimeout(() => dismiss(id), 7000)
   }
 

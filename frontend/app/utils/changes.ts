@@ -9,7 +9,7 @@ const RANK: Record<EntityType, number> = {
   PERSON: 2,
   COORDINATES: 2,
   DISCIPLINE: 2,
-  LAB_WORK: 1,
+  LABWORK: 1,
 }
 
 export interface ChangeSummary {

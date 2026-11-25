@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import type { ChangeEvent } from '~/types/api'
-import type { Row } from '~/utils/entities'
-
 // The frame of every page: the menu, the state of the live connection and the notices.
 // Every change that reaches this client, made here or in another window, is announced.
 const route = useRoute()
 const { connected, lastSync } = useLiveStatus()
 const { toasts, notify, dismiss } = useToasts()
 const { isOwn } = useOwnActions()
-const { api } = useApi()
 
 const links = [
   { to: '/', label: 'Labworks' },
@@ -23,25 +19,12 @@ function isActive(to: string): boolean {
   return to === '/' ? route.path === '/' || route.path.startsWith('/labworks') : route.path.startsWith(to)
 }
 
-/** Learns the names of created and updated objects, so that the notice can name them. */
-async function learnNames(events: ChangeEvent[]) {
-  const wanted = events.filter(event => event.action !== 'DELETED').slice(0, 5)
-  await Promise.all(wanted.map(async (event) => {
-    const def = entityOf(event.entity)
-    try {
-      rememberNames(def, [await api<Row>(`${def.path}/${event.id}`)])
-    }
-    catch {
-      // Deleted again in the meantime; the notice names it by its ID.
-    }
-  }))
-}
-
-useChangeEvents(async (events) => {
+// The names of created and updated objects come with the events (see useChangeEvents), so a
+// notice names them without asking the server.
+useChangeEvents((events) => {
   if (events.length === 0) {
     return
   }
-  await learnNames(events)
   const time = formatTime(new Date())
   for (const { root, text } of summarize(events)) {
     notify(text, { meta: `${isOwn(root.entity, root.id) ? 'In this window' : 'In another window'} · ${time}` })
