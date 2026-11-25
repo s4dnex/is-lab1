@@ -1,6 +1,7 @@
 package sadnex.is.validation;
 
 import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -12,4 +13,8 @@ import java.lang.annotation.Target;
 @Constraint(validatedBy = {FloatFiniteValidator.class, DoubleFiniteValidator.class})
 public @interface Finite {
     String message() default "Must be a finite number";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
 }
