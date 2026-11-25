@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChangeEvent, Page } from '~/types/api'
+import type { Page } from '~/types/api'
 import type { ColumnDef, EntityKey, Row } from '~/utils/entities'
 
 // The board of the objects of one kind: a table with sorting, exact-match filters and
@@ -7,14 +7,13 @@ import type { ColumnDef, EntityKey, Row } from '~/utils/entities'
 // and delete an object. Filters, sorting, the page and the chosen object are kept in the address,
 // so a reload or a link keeps them.
 //
-// A row changed by this or another window stays lit until the pointer or the focus comes to it;
-// a deleted row stays in its place, struck through, for a few seconds before it leaves.
+// A row created or updated a moment ago, by this or another user, stays lit in the tint of its
+// change until the pointer or the focus comes to it; a deleted row stays in its place, struck
+// through, for a few seconds before it leaves.
 const props = defineProps<{ entity: EntityKey }>()
 
 const route = useRoute()
 const router = useRouter()
-const { api } = useApi()
-const { isOwn } = useOwnActions()
 const def = entities[props.entity]
 const filterColumns = def.columns.filter(column => column.filter)
 const SIZES = [5, 10, 20, 50]
@@ -58,34 +57,34 @@ watch([query, filters, selectedId], () => {
   router.replace({ query: next })
 })
 
-const data = ref<Page<Row>>()
-const failure = ref('')
-let requests = 0
+// The page is loaded when the user opens it (paging, sorting, filtering); after that the store
+// applies the changes to it without asking the server again.
+const { list, rows: pageRows, loaded, failure, load: loadPage } = usePageList(def, () => ({
+  page: query.page,
+  size: query.size,
+  sort: query.sort,
+  order: query.order,
+  filters: { ...filters },
+}))
 
 async function load() {
-  const request = ++requests
-  const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''))
-  try {
-    const page = await api<Page<Row>>(def.path, {
-      query: { page: query.page, size: query.size, sort: query.sort, order: query.order, ...activeFilters },
-    })
-    if (request !== requests) {
-      // A newer request has been sent since.
-      return
-    }
-    if (page.content.length === 0 && page.page > 0) {
-      // The last page became empty, e.g. after a deletion.
-      query.page = Math.max(page.totalPages - 1, 0)
-      return
-    }
-    rememberNames(def, page.content)
-    data.value = page
-    failure.value = ''
-  }
-  catch (e) {
-    failure.value = (e as ApiError).message
+  const page = await loadPage()
+  if (page && page.content.length === 0 && page.page > 0) {
+    // The page asked for is past the last one, e.g. after the filters were changed.
+    query.page = Math.max(page.totalPages - 1, 0)
   }
 }
+
+/** The page in the shape the server sends it, for the head, the pager and the empty state. */
+const data = computed<Page<Row> | undefined>(() => (loaded.value
+  ? {
+      content: pageRows.value,
+      page: list.query.page,
+      size: list.query.size,
+      totalElements: list.total,
+      totalPages: Math.ceil(list.total / list.query.size),
+    }
+  : undefined))
 
 function toggleSort(sort: string) {
   if (query.sort === sort) {
@@ -120,16 +119,15 @@ function text(column: ColumnDef, row: Row): string {
   return value === null || value === '' ? '—' : String(value)
 }
 
-// Rows changed a moment ago, by this or another window.
+// Rows changed a moment ago, by this or another user.
 interface Mark {
-  note: string
+  kind: 'created' | 'updated'
   /** Labels of the columns whose value changed. */
   cells: Set<string>
 }
 interface Ghost {
   row: Row
   index: number
-  note: string
 }
 const marks = ref(new Map<number, Mark>())
 const ghosts = ref(new Map<number, Ghost>())
@@ -141,11 +139,6 @@ watch([query, filters], () => {
   ghosts.value = new Map()
   load()
 }, { immediate: true })
-
-function where(events: ChangeEvent[], id?: number): string {
-  const own = id !== undefined ? isOwn(def.event, id) : events.some(event => isOwn(event.entity, event.id))
-  return own ? 'here' : 'in another window'
-}
 
 function noticed(id: number) {
   if (marks.value.has(id)) {
@@ -164,111 +157,54 @@ function dropGhost(id: number) {
   ghosts.value = next
 }
 
-useChangeEvents(async (events) => {
-  if (events.length > 0 && !events.some(event => def.reloadOn.includes(event.entity))) {
+// The store reports what the last changes did to the page; the rows it names light up, and the
+// deleted ones stay in place for a moment.
+watch(() => list.report, (report) => {
+  if (!report) {
     return
   }
-  const time = formatTime(new Date())
-  const shown = data.value?.content ?? []
-  const before = new Map(shown.map(row => [row.id, row]))
-
   const nextGhosts = new Map(ghosts.value)
-  for (const event of events) {
-    const row = before.get(event.id)
-    if (event.entity !== def.event || event.action !== 'DELETED' || !row) {
-      continue
-    }
-    const cause = cascadeCause(events, def.event)
-    const note = cause
-      ? `Deleted with ${eventTitle(cause)} ${where(events)} · ${time}`
-      : `Deleted ${where(events, event.id)} · ${time}`
-    nextGhosts.set(event.id, { row, index: shown.indexOf(row), note })
-    setTimeout(() => dropGhost(event.id), GHOST_TIME)
+  for (const { row, index } of report.removed) {
+    nextGhosts.set(row.id, { row, index })
+    setTimeout(() => dropGhost(row.id), GHOST_TIME)
   }
   ghosts.value = nextGhosts
 
-  await load()
-
   const nextMarks = new Map(marks.value)
-  for (const row of data.value?.content ?? []) {
-    const previous = before.get(row.id)
-    const created = events.some(event => event.entity === def.event && event.id === row.id && event.action === 'CREATED')
-    if (!previous && created) {
-      nextMarks.set(row.id, { note: `Created ${where(events, row.id)} · ${time}`, cells: new Set() })
+  for (const id of report.created) {
+    nextMarks.set(id, { kind: 'created', cells: new Set() })
+  }
+  for (const [id, previous] of report.updated) {
+    const row = pageRows.value.find(item => item.id === id)
+    if (!row) {
+      continue
     }
-    else if (previous) {
-      const cells = new Set(def.columns.filter(column => text(column, previous) !== text(column, row))
-        .map(column => column.label))
-      if (cells.size > 0) {
-        const touched = events.some(event => event.entity === def.event && event.id === row.id)
-        nextMarks.set(row.id, {
-          note: `${touched ? 'Edited' : `${formatList([...cells])} changed`} ${where(events, touched ? row.id : undefined)} · ${time}`,
-          cells: new Set([...(marks.value.get(row.id)?.cells ?? []), ...cells]),
-        })
-      }
-    }
+    const cells = def.columns.filter(column => text(column, previous) !== text(column, row)).map(column => column.label)
+    // A row created a moment ago and then changed stays a created one.
+    const mark = marks.value.get(id)
+    nextMarks.set(id, { kind: mark?.kind ?? 'updated', cells: new Set([...(mark?.cells ?? []), ...cells]) })
   }
   marks.value = nextMarks
-  refreshSelected(events)
 })
 
 /** The rows of the page with the rows deleted a moment ago kept in their places. */
 const rows = computed(() => {
-  const list: { row: Row, ghost?: Ghost }[] = (data.value?.content ?? []).map(row => ({ row }))
+  const items: { row: Row, ghost?: Ghost }[] = pageRows.value.map(row => ({ row }))
   for (const ghost of [...ghosts.value.values()].sort((a, b) => a.index - b.index)) {
-    if (!list.some(item => item.row.id === ghost.row.id)) {
-      list.splice(Math.min(ghost.index, list.length), 0, { row: ghost.row, ghost })
+    if (!items.some(item => item.row.id === ghost.row.id)) {
+      items.splice(Math.min(ghost.index, items.length), 0, { row: ghost.row, ghost })
     }
   }
-  return list
+  return items
 })
 
 // The chosen object, shown as a pass next to the board. Without a choice it is the first row.
-const selected = ref<Row | null>(null)
-const selectedDeleted = ref('')
-const shownId = computed(() => selectedId.value ?? data.value?.content[0]?.id ?? null)
-
-async function fetchSelected() {
-  const id = shownId.value
-  if (id === null) {
-    selected.value = null
-    return
-  }
-  const fromPage = data.value?.content.find(row => row.id === id)
-  if (fromPage) {
-    selected.value = fromPage
-    return
-  }
-  try {
-    const row = await api<Row>(`${def.path}/${id}`)
-    if (shownId.value === id) {
-      selected.value = row
-    }
-  }
-  catch {
-    if (shownId.value === id && selected.value?.id !== id) {
-      selected.value = null
-      selectedDeleted.value = ''
-    }
-  }
-}
-
-watch(shownId, () => {
-  selectedDeleted.value = ''
-  fetchSelected()
-}, { immediate: true })
-watch(data, fetchSelected)
-
-function refreshSelected(events: ChangeEvent[]) {
-  const id = shownId.value
-  const removal = events.find(event => event.entity === def.event && event.id === id && event.action === 'DELETED')
-  if (removal && selected.value) {
-    const cause = cascadeCause(events, def.event)
-    selectedDeleted.value = cause
-      ? `Deleted ${where(events)} together with ${eventTitle(cause)} at ${formatTime(new Date())}.`
-      : `Deleted ${where(events, removal.id)} at ${formatTime(new Date())}.`
-  }
-}
+// It is asked for only when it is not on the page, e.g. when the address names another one, so
+// the page is waited for first.
+const shownId = computed(() => selectedId.value ?? pageRows.value[0]?.id ?? null)
+const shown = useObject(props.entity, () => (loaded.value ? shownId.value : null))
+const selected = computed(() => shown.row.value)
+const selectedDeleted = computed(() => (shown.deletion.value ? deletionNote(shown.deletion.value) : ''))
 
 function select(row: Row) {
   selectedId.value = row.id
@@ -427,11 +363,12 @@ function openDelete(row: Row) {
   deleteOpen.value = true
 }
 
+// The table follows the change event of the save, so nothing is loaded again here.
 function onSaved(row: Row) {
   if (!formRow.value) {
+    keepCreated(props.entity, row)
     selectedId.value = row.id
   }
-  load()
 }
 
 const findId = ref('')
@@ -652,16 +589,13 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
               tag="tbody"
               name="row"
             >
-              <template
+              <tr
                 v-for="{ row, ghost } in rows"
                 :key="row.id"
-              >
-                <tr
-                  :class="{
-                    'is-marked': marks.has(row.id),
-                    'is-gone': ghost,
-                    'is-selected': row.id === shownId && !ghost,
-                  }"
+                :class="[
+                  marks.has(row.id) && `is-${marks.get(row.id)!.kind}`,
+                  { 'is-gone': ghost, 'is-selected': row.id === shownId && !ghost },
+                ]"
                   @click="ghost ? undefined : onRowClick(row, $event)"
                   @dblclick="ghost ? undefined : onRowDoubleClick(row, $event)"
                   @mousedown="onRowMouseDown"
@@ -725,18 +659,6 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
                     </template>
                   </td>
                 </tr>
-                <tr
-                  v-if="ghost || marks.has(row.id)"
-                  :key="`${row.id}-note`"
-                  class="row-note"
-                  :class="{ 'row-note--gone': ghost }"
-                  @pointerenter="noticed(row.id)"
-                >
-                  <td :colspan="def.columns.length + 1">
-                    <span class="row-note__text">{{ ghost ? ghost.note : marks.get(row.id)!.note }}</span>
-                  </td>
-                </tr>
-              </template>
             </TransitionGroup>
           </table>
         </div>
@@ -900,7 +822,6 @@ const lastShown = computed(() => (data.value ? data.value.page * data.value.size
       v-model:open="deleteOpen"
       :entity="entity"
       :row="deleteRow"
-      @deleted="load"
     />
   </section>
 </template>

@@ -10,7 +10,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ deleted: [row: Row] }>()
 
-const { api, fetchAll } = useApi()
+const { api } = useApi()
 const { notify } = useToasts()
 const { remember } = useOwnActions()
 const { connected } = useLiveStatus()
@@ -18,35 +18,30 @@ const def = entities[props.entity]
 
 const failure = ref('')
 const deleting = ref(false)
-const cascade = ref<CascadeGroup[] | null>(null)
+
+// The objects the deletion takes along, worked out from every object of the dependent kinds in
+// the store. Those are asked for the first time the window is opened.
+const sources = Object.fromEntries((def.dependents ?? [])
+  .map(kind => [kind.entity, useAll(kind.entity, { immediate: false })]))
+
+/** Null while the objects of the dependent kinds are being loaded. */
+const cascade = computed<CascadeGroup[] | null>(() => {
+  if (!def.dependents || !props.row) {
+    return []
+  }
+  if (Object.values(sources).some(source => !source.loaded.value)) {
+    return null
+  }
+  return dependentsOf(def, props.row.id, entity => sources[entity]!.rows.value)
+})
 
 const removed = computed(() => (cascade.value ?? []).filter(group => group.rows.length > 0))
 const removedCount = computed(() => removed.value.reduce((sum, group) => sum + group.rows.length, 0))
 
-async function findCascade() {
-  cascade.value = null
-  if (!def.dependents || !props.row) {
-    cascade.value = []
-    return
-  }
-  const cache = new Map<EntityKey, Promise<Row[]>>()
-  try {
-    cascade.value = await findDependents(def, props.row.id, (key) => {
-      if (!cache.has(key)) {
-        cache.set(key, fetchAll<Row>(entities[key].path))
-      }
-      return cache.get(key)!
-    })
-  }
-  catch {
-    cascade.value = []
-  }
-}
-
 watch(open, (isOpen) => {
   failure.value = ''
   if (isOpen) {
-    findCascade()
+    Object.values(sources).forEach(source => source.load())
   }
 })
 
@@ -68,7 +63,7 @@ async function remove() {
     await api(`${def.path}/${row.id}`, { method: 'DELETE' })
     // The notice comes with the change event; without the live connection it is shown here.
     if (!connected.value) {
-      notify(`${titleOf(def, row)} deleted`, { meta: 'In this window' })
+      notify(`${titleOf(def, row)} deleted`, 'deleted', `By you · ${formatTime(new Date())}`)
     }
     emit('deleted', row)
     open.value = false

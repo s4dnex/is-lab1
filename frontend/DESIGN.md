@@ -11,6 +11,8 @@ colors:
   ink: "#e8e6e1"
   steel: "#9aa1a8"
   faint: "#858c93"
+  created: "#8ccb9f"
+  created-ground: "#17241c"
   alert: "#f0b44c"
   alert-ground: "#2a2317"
   danger: "#e5848a"
@@ -151,12 +153,15 @@ components:
   table-row-selected:
     backgroundColor: "{colors.raised}"
     borderLeft: "2px {colors.ink}"
-  table-row-marked:
+  table-row-created:
+    backgroundColor: "{colors.created-ground}"
+    textColor: "{colors.ink}"
+  table-row-updated:
     backgroundColor: "{colors.alert-ground}"
     textColor: "{colors.alert}"
   table-row-gone:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.faint}"
+    backgroundColor: "{colors.danger-ground}"
+    textColor: "{colors.danger}"
   pass:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
@@ -183,7 +188,9 @@ components:
     backgroundColor: "{colors.alert}"
     textColor: "{colors.on-light}"
     width: "2.75rem"
-  toast-mark-error:
+  toast-mark-created:
+    backgroundColor: "{colors.created}"
+  toast-mark-deleted:
     backgroundColor: "{colors.danger}"
   banner:
     backgroundColor: "{colors.alert-ground}"
@@ -209,32 +216,33 @@ components:
 
 **Creative North Star: "The Gate Board and the Boarding Pass"**
 
-Every list is a departures board read in a dark hall: a real table on a slate panel, hairline rules between rows, small uppercase column heads, figures set in a monospaced face so they line up like flight numbers. Rows keep their identity. When something changes, the row does not vanish and come back. It reranks in place and stays lit in amber until someone looks at it. A deleted row stays where it was, struck through, with a line saying what it was deleted with, before it leaves.
+Every list is a departures board read in a dark hall: a real table on a slate panel, hairline rules between rows, small uppercase column heads, figures set in a monospaced face so they line up like flight numbers. Rows keep their identity. When something changes, the row does not vanish and come back. It reranks in place and stays tinted by its change, green for created and amber for updated, until someone looks at it. A deleted row stays where it was, rose and struck through, before it leaves. What happened and who did it is told by a notice in the same tint.
 
 Every single object is a boarding pass. The pass is a panel cut into segments, one for the object and one for each linked object, joined by dashed perforations with half-round notches at the edges where the pass would tear. The object's number is the largest figure on it. The object's own fields sit in a field strip: cells divided by hairlines, a small uppercase label over a larger value. Next to the board the pass is a column; on its own page, or when the board is too narrow to keep it alongside, the pass is laid out sideways with its segments side by side.
 
-The interface is dense and quiet. It is a dark neutral room with one ink and a steel grey, and only two colours carry meaning: amber means "this has just changed", rose means "this destroys or failed". Nothing else in the interface is coloured. Motion only reports state and stays between 80 and 240 ms.
+The interface is dense and quiet. It is a dark neutral room with one ink and a steel grey, and only three colours carry meaning: green means "this has just been created", amber means "this has just changed", rose means "this destroys or failed". Nothing else in the interface is coloured. Motion only reports state and stays between 80 and 240 ms.
 
 **Key Characteristics:**
 - Neutral near-black ground with slate panels; depth comes from tone and hairlines, not shadow.
 - One ink (#e8e6e1) for content and the primary action; steel for everything secondary.
-- Amber is reserved for change, rose for destruction and errors.
+- Green is reserved for creation, amber for change, rose for destruction and errors.
 - Hanken Grotesk for the interface, JetBrains Mono with tabular figures for IDs, numbers, coordinates and dates in data.
 - Dashed perforations with edge notches divide the parts of one object; solid hairlines divide rows and cells.
 - Two radii: 6px for controls, 10px for containers.
 
 ## Colors
 
-A cool neutral dark ramp with one warm off-white ink and two signal colours that are never used for decoration.
+A cool neutral dark ramp with one warm off-white ink and three signal colours that are never used for decoration.
 
 ### Primary
 - **Paper Ink** (`ink`): all primary text, the active tab underline, the live dot, the focus ring, text selection, and the fill of the primary button (with on-light text). It is the only "brand" colour; the system has no decorative accent.
 
 ### Secondary
-- **Departure Amber** (`alert`): something has just changed. Changed cells and pass values (set bold), the note under a changed row, the toast mark, the stale-result warning, banner icons and links, change hints under form fields. Pair it with **Amber Ground** (`alert-ground`) as the background of a lit row and of a change banner.
+- **Departure Amber** (`alert`): something has just changed. Changed cells and pass values (set bold), the mark of an update notice, the stale-result warning, banner icons and links, change hints under form fields. Pair it with **Amber Ground** (`alert-ground`) as the background of an updated row and of a change banner.
+- **Arrival Green** (`created`): something has just been created. The ID of a created row (set bold) and the mark of a create notice. Pair it with **Green Ground** (`created-ground`) as the background of a created row.
 
 ### Tertiary
-- **Stamp Rose** (`danger`): destruction and failure. The delete confirm button fill, the quiet delete action's text, field errors, the invalid-field border, the error toast mark, the "Offline" live state, the cascade head in the delete dialog. Pair it with **Rose Ground** (`danger-ground`) behind invalid inputs, danger banners and the quiet delete hover.
+- **Stamp Rose** (`danger`): destruction and failure. The delete confirm button fill, the quiet delete action's text, field errors, the invalid-field border, the mark of a delete notice, a deleted row, the "Offline" live state, the cascade head in the delete dialog. Pair it with **Rose Ground** (`danger-ground`) behind invalid inputs, deleted rows, danger banners and the quiet delete hover.
 
 ### Neutral
 - **Hall Floor** (`ground`): the page, input fields, operation results, the cascade list, and the notches cut into the pass.
@@ -248,11 +256,11 @@ A cool neutral dark ramp with one warm off-white ink and two signal colours that
 - **On Light** (`on-light`): text on ink, amber and rose fills.
 
 ### Named Rules
-**The One Meaning Rule.** Amber means "changed a moment ago" and nothing else; rose means "destroys or failed" and nothing else. Neither may decorate, brand, or mark a primary action.
+**The One Meaning Rule.** Green means "created a moment ago", amber means "changed a moment ago" and rose means "destroys or failed", and nothing else. None of them may decorate, brand, or mark a primary action.
 
-**The Ink Is the Accent Rule.** The primary action, the active tab and the live dot are ink on dark. There is no green "online" and no blue "primary".
+**The Ink Is the Accent Rule.** The primary action, the active tab and the live dot are ink on dark. Green belongs to creation only: there is no green "online" and no blue "primary".
 
-**The Lit Until Noticed Rule.** A changed row or value keeps its amber until the pointer or focus reaches it. It does not fade on a timer.
+**The Lit Until Noticed Rule.** A created or changed row, or a changed value, keeps its tint until the pointer or focus reaches it. It does not fade on a timer.
 
 ## Typography
 
@@ -286,12 +294,13 @@ The frame is a sticky top bar (tabs on the left, live status on the right, a 1px
 Spacing works in small rem steps (0.25, 0.375, 0.5, 0.75, 0.875, 1, 1.25, 1.5). Rows are 2.875rem tall and controls are 2.25rem. Containers pad 1–1.5rem.
 
 Responsive behavior, in the order it happens as the window narrows:
-- **Below 1600px:** the pass narrows to 20rem (19rem between 1280 and 1599px) and the ID column narrows. The board tightens: cell padding drops to 0.5rem, long text clips harder, two-word column heads wrap to two lines, sort icons shrink to 12px, and the row-actions column becomes sticky at the right edge.
+- **Below 1600px:** the pass narrows to 20rem (19rem between 1280 and 1599px) and the ID column narrows. The board tightens: cell padding drops to 0.5rem, long text clips harder, two-word column heads wrap to two lines and sort icons shrink to 12px.
 - **Below 1280px:** the long-text column caps at 9rem. Operations drop to two columns, with the description spanning both.
-- **Below 1100px:** the pass moves under the board at full width and lays its segments side by side. A perforation and notches run under its head. A page-sized pass drops from three columns to two. The row actions are no longer pinned, so their room goes to the data. While the pass is out of sight, its **stub** floats at the bottom left: a raised slate bar with a perforation border, the 10px radius and the toast lift, holding the mono number, the name cut to one line, a "Show" link that scrolls to the pass and an Edit button. It rises 8px and fades in over 180ms.
+- **Below 1100px:** the pass moves under the board at full width and lays its segments side by side. A perforation and notches run under its head. A page-sized pass drops from three columns to two. While the pass is out of sight, its **stub** floats at the bottom left: a raised slate bar with a perforation border, the 10px radius and the toast lift, holding the mono number, the name cut to one line, a "Show" link that scrolls to the pass and an Edit button. It rises 8px and fades in over 180ms.
 - **Below 900px:** the filter title and filter actions take their own lines, operations stack to one column, and the live status drops its sync time.
-- **Below 600px:** table rows become cards (10px radius, panel, hairline border), each holding "column: value" lines with the label in steel on the left. Column heads are hidden. A card keeps the states of its row: the 2px ink mark of the chosen one and the amber ground of a changed one with its note. The "View" row action appears, but only here. The tab strip fades out at its right edge, the live status shows only the dot, and forms drop to one column.
+- **Below 600px:** table rows become cards (10px radius, panel, hairline border), each holding "column: value" lines with the label in steel on the left. Column heads are hidden. A card keeps the states of its row: the 2px ink mark of the chosen one and the green, amber or rose ground of a created, updated or deleted one. The "View" row action appears, but only here. The tab strip fades out at its right edge, the live status shows only the dot, and forms drop to one column.
 - **Between 600 and 1100px** the table stays a real table: it scrolls sideways, and the ID and Name columns stay pinned.
+- **At every width above 600px** the row-actions column is pinned to the right edge of the board behind a hairline, so Edit and Delete never need a sideways scroll.
 
 ### Named Rules
 **The Real Table Rule.** The board stays a table with pinned ID and Name and horizontal scroll down to 600px. Rows become cards only on a phone.
@@ -305,7 +314,7 @@ The system is flat and uses tonal layering. Ground, panel and raised are three s
 - **Toast lift** (`box-shadow: 0 12px 32px rgb(0 0 0 / 0.45)`): change and error notices stacked at the bottom right.
 - **Tip lift** (`box-shadow: 0 8px 24px rgb(0 0 0 / 0.4)`): the rules tip of a form field.
 
-Inset 1px and 2px box-shadows are used as lines, not as depth: the active tab underline (`inset 0 -2px 0 ink`), the mark at the start of the selected row (`inset 2px 0 0 ink`) and the edges of pinned columns (`inset ±1px 0 0 rule`).
+Inset 1px and 2px box-shadows are used as lines, not as depth: the active tab underline (`inset 0 -2px 0 ink`), the mark at the start of the selected row (`inset 2px 0 0 ink`) and the edges of pinned columns, the row actions included (`inset ±1px 0 0 rule`).
 
 ### Named Rules
 **The Flat Board Rule.** Nothing that sits on the page casts a shadow. Only dialogs, toasts, the pass stub and field tips, which float over it, do.
@@ -336,13 +345,13 @@ Quiet, compact and tactile, with a 1px press.
 - **Hover / Focus:** the border turns steel on hover. Focus shows the global 2px ink outline at a 2px offset. A filter that holds a value keeps an ink border.
 - **Error:** a rose border, rose-ground fill, and a caption-size rose message underneath that names the field and the rule ("Minimal point must be a number, e.g. 12.5."). The dialog footer counts what is wrong ("2 fields need a fix.").
 - **Required:** a rose asterisk right after the label of every required field (`aria-required` on the input). Optional fields carry no mark.
-- **Tips:** the other rules of a field ("Whole number, greater than −249.", "Number, greater than 0. For example, 12.5.", "Must not be blank.") sit in a tip under the input: one compact line (0.25rem by 0.5rem padding, 4px below the input), raised fill, perforation border, 6px radius, soft shadow, ink caption text. The form grid keeps a 2.25rem row gap so the tip fits between the rows and covers no label below. The tip of a short field on the Operations page grows to the left. It appears after 120ms while the input is hovered or focused. A field with an error hides its tip, since the error states the rule. A hidden tip is `display: none`, so it never widens the page. It is linked to the input with `aria-describedby`. A field with no rule beyond being required has no tip. If the edited object changed in another window, an amber note appears under the field.
+- **Tips:** the other rules of a field ("Whole number, greater than −249.", "Number, greater than 0. For example, 12.5.", "Must not be blank.") sit in a tip under the input: one compact line (0.25rem by 0.5rem padding, 4px below the input), raised fill, perforation border, 6px radius, soft shadow, ink caption text. The form grid keeps a 2.25rem row gap so the tip fits between the rows and covers no label below. The tip of a short field on the Operations page grows to the left. It appears after 120ms while the input is hovered or focused. A field with an error hides its tip, since the error states the rule. A hidden tip is `display: none`, so it never widens the page. It is linked to the input with `aria-describedby`. A field with no rule beyond being required has no tip. If another user changed the edited object, an amber note appears under the field.
 
 ### Navigation
 A sticky top bar of text tabs: 3.25rem tall, steel UI text at weight 500. Hover turns a tab ink. The active tab is ink at weight 600 with a 2px ink underline drawn as an inset shadow. The live status sits on the right: an ink dot with "Live · synced 17:46" in steel. While connected, a thin ink ring keeps leaving the dot (2.4s cycle) to show the board is listening. When the connection drops, the dot becomes a static rose ring and the text reads "Offline · reconnecting". Only the state word is a live region; the sync time is not announced. On phones the tab strip scrolls and fades at its right edge, and only the dot remains.
 
 ### Board (table)
-A real table on a 10px slate panel. Column heads use the uppercase label style in steel, have a perforation line beneath them and sort with a chevron pair. Cells are UI type, and numbers are mono and right-aligned. ID and Name are pinned when the board scrolls sideways. Rows are 2.875rem tall with hairline dividers. Hover and selection lift a row to raised slate; the selected row also gets a 2px ink mark at its start, and its ID turns ink and bold. A **lit row** has an amber-ground background, bold amber text in its changed cells, and an amber note line underneath ("Edited in another window · 17:46"). A **gone row** is faint and struck through, with a rose note underneath naming the cause ("Deleted with Person #9 · Temp Author in another window · 17:46"). Moved rows slide to their new rank (240ms).
+A real table on a 10px slate panel. Column heads use the uppercase label style in steel, have a perforation line beneath them and sort with a chevron pair. Cells are UI type, and numbers are mono and right-aligned. ID and Name are pinned when the board scrolls sideways, and the row actions are always pinned at its right edge. Rows are 2.875rem tall with hairline dividers. Hover and selection lift a row to raised slate; the selected row also gets a 2px ink mark at its start, and its ID turns ink and bold. A **created row** has a green-ground background and its ID in bold green. An **updated row** has an amber-ground background and bold amber text in its changed cells. A **gone row** has a rose-ground background and rose, struck-through text for 8 seconds. Rows carry no note line: the notice says what happened and who did it. Moved rows slide to their new rank (240ms).
 
 ### Pass (signature component)
 A 10px slate panel, 24rem wide beside the board.
@@ -357,7 +366,7 @@ A 10px slate panel, 24rem wide beside the board.
 A native modal dialog: 30rem wide (42rem for forms), a 10px slate panel with a hairline border and the dialog lift. It hangs from a fixed line near the top (`min(10vh, 5rem)`) rather than in the middle, so it grows downwards and does not jump when errors appear. It rises 8px and fades in over 220ms. The title-size head carries an icon-button close. The body is a two-column form grid that becomes one column on phones. The footer sits above a dashed perforation and stays at the bottom of a window that scrolls: the error count in rose on the left, Cancel and the primary or danger action on the right. Titles read in a sentence: "New labwork", "Edit labwork #2 · Parcel tracking", "Delete labwork #2 · Parcel tracking?". The delete dialog lists the cascade in a ground-colour well under a rose head, with each object's mono ID in steel. Under it a steel line names the linked objects that stay ("The author, coordinates and discipline it refers to stay."), so the direction of the cascade is plain.
 
 ### Notices
-- **Toast:** at the bottom right, as wide as the pass. A raised slate body with a perforation-colour border and the toast lift. A 2.75rem amber mark column (rose for errors) holds an on-light icon. The text reads in UI type at weight 550 with a steel meta line ("In another window · 17:46"). Toasts enter and leave with a 10px rise over 220ms.
+- **Toast:** at the bottom right, as wide as the pass. A raised slate body tinted 7% toward its signal colour, a border mixed 30% toward it, and the toast lift. A 2.75rem mark column in the signal colour holds an on-light icon: a plus in green for a creation, a pencil in amber for an update, a bin in rose for a deletion. The text reads in UI type at weight 550 with a steel meta line saying who made the change ("By you · 17:46", "By another user · 17:46"). "You" is this window; any other window counts as another user. Toasts enter and leave with a 10px rise over 220ms.
 - **Banner:** an amber-ground strip (rose-ground for danger) inside dialogs. The icon and action link are in the signal colour; the text stays ink.
 
 ### Operation result
@@ -366,16 +375,16 @@ Before the first run it is an outlined slot (dashed perforation, no fill) with f
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep amber (`alert`) for "changed a moment ago" and rose (`danger`) for destruction and errors, each paired with its own ground tint.
+- **Do** keep green (`created`) for "created a moment ago", amber (`alert`) for "changed a moment ago" and rose (`danger`) for destruction and errors, each paired with its own ground tint.
 - **Do** set every ID, number, coordinate and result figure in JetBrains Mono with tabular figures, and right-align numbers in tables.
 - **Do** divide the parts of one object with a dashed `perforation` line and edge notches, and divide independent rows and cells with a solid `rule` hairline.
 - **Do** use 6px corners on controls and 10px on containers, with 1px borders throughout.
-- **Do** keep a changed row lit until the pointer or focus reaches it, and leave a deleted row in place, struck through, with a note naming its cause.
+- **Do** keep a created or changed row tinted until the pointer or focus reaches it, and leave a deleted row in place, rose and struck through, before it leaves.
 - **Do** mark required fields with a rose asterisk, keep the other rules in the hover/focus tip, and name the field and rule in the error.
 - **Do** keep motion between 80 and 240ms on the `cubic-bezier(0.16, 1, 0.3, 1)` ease, use it only for state (the one loop is the live ring), and collapse it under reduced motion.
 
 ### Don't:
-- **Don't** add a decorative accent colour, a green "online" state or a coloured primary button; the accent is ink.
+- **Don't** add a decorative accent colour, a green "online" state or a coloured primary button; the accent is ink, and green means creation only.
 - **Don't** put shadows on anything that sits on the page. Only dialogs and toasts float.
 - **Don't** take away column resizing: every column head but ID has a 16px handle on its right edge (drag or arrow keys; double-click or Enter resets), and the widths are kept per table in the browser, by the column's sort key. A resized cell shows its full text in a title.
 - **Don't** turn the board into cards above 600px. Between 600 and 1100px it scrolls sideways with ID and Name pinned.

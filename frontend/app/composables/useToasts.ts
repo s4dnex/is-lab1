@@ -1,22 +1,23 @@
+/** What happened; it gives the notice its tint. */
+export type ToastKind = 'created' | 'updated' | 'deleted'
+
 export interface Toast {
   id: number
   text: string
-  /** A second line: where and when it happened. */
+  /** A second line: who made the change and when. */
   meta?: string
-  kind: 'change' | 'error'
+  kind: ToastKind
 }
 
 const toasts = ref<Toast[]>([])
 let nextId = 1
 const LIMIT = 3
 
-/** Short notices about changes and failures, shown in the corner of the screen. */
+/** Short notices about changes, shown in the corner of the screen. */
 export function useToasts() {
-  function notify(text: string, options: { meta?: string, error?: boolean } = {}) {
+  function notify(text: string, kind: ToastKind, meta?: string) {
     const id = nextId++
-    // A separate typed constant: inside `[...].slice()` the literal 'change' would widen to string.
-    const toast: Toast = { id, text, meta: options.meta, kind: options.error ? 'error' : 'change' }
-    toasts.value = [...toasts.value, toast].slice(-LIMIT)
+    toasts.value = [...toasts.value, { id, text, meta, kind }].slice(-LIMIT)
     setTimeout(() => dismiss(id), 7000)
   }
 

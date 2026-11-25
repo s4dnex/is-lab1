@@ -23,10 +23,8 @@ const values = ref<FormValues>({})
 const errors = ref<Record<string, string>>({})
 const failure = ref('')
 const saving = ref(false)
-/** What happened to the object in another window while the form was open. */
+/** What another user did to the object while the form was open. */
 const remote = ref<'updated' | 'deleted' | null>(null)
-/** The object as the last update event brought it. */
-let latest: Row | null = null
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -34,41 +32,34 @@ watch(open, (isOpen) => {
     errors.value = {}
     failure.value = ''
     remote.value = null
-    latest = null
   }
 })
 
-useChangeEvents((events) => {
-  const row = props.row
-  if (!open.value || !row) {
+// The edited object as the store keeps it, so a change made by another user shows here.
+const live = useObject(props.entity, () => (open.value && props.row ? props.row.id : null))
+
+watch(() => live.row.value, (now, before) => {
+  if (!open.value || !props.row || !now || !before || now.id !== before.id) {
     return
   }
-  if (events.length === 0) {
-    // Updates may have been missed while the connection was lost.
-    latest = null
-    return
-  }
-  const own = events.filter(event => event.entity === def.event && event.id === row.id)
-  if (own.some(event => event.action === 'DELETED')) {
-    remote.value = 'deleted'
-  }
-  else if (own.some(event => event.action === 'UPDATED') && !isOwn(def.event, row.id)) {
-    latest = own.findLast(event => event.data)?.data ?? null
+  // Only the values the form edits count: a renamed author of a labwork is not a change here.
+  const changed = JSON.stringify(toFormValues(def.fields, now)) !== JSON.stringify(toFormValues(def.fields, before))
+  if (changed && !isOwn(def.event, now.id)) {
     remote.value = 'updated'
   }
 })
 
-async function reloadValues() {
-  try {
-    // The event carried the object; without it (e.g. after a lost connection) it is asked for.
-    const fresh = latest ?? await api<Row>(`${def.path}/${props.row!.id}`)
-    latest = null
-    values.value = toFormValues(def.fields, fresh)
+watch(() => live.deletion.value, (deletion) => {
+  if (open.value && deletion) {
+    remote.value = 'deleted'
+  }
+})
+
+function reloadValues() {
+  if (live.row.value) {
+    values.value = toFormValues(def.fields, live.row.value)
     errors.value = {}
     remote.value = null
-  }
-  catch {
-    remote.value = 'deleted'
   }
 }
 
@@ -118,7 +109,8 @@ async function submit() {
     rememberNames(def, [saved])
     // The notice comes with the change event; without the live connection it is shown here.
     if (!connected.value) {
-      notify(`${titleOf(def, saved)} ${props.row ? 'updated' : 'created'}`, { meta: 'In this window' })
+      const kind = props.row ? 'updated' : 'created'
+      notify(`${titleOf(def, saved)} ${kind}`, kind, `By you · ${formatTime(new Date())}`)
     }
     emit('saved', saved)
     open.value = false
@@ -156,7 +148,7 @@ async function submit() {
           role="status"
         >
           <AppIcon name="alert" />
-          <span>Changed in another window while you were editing. Saving overwrites that change.</span>
+          <span>Changed by another user while you were editing. Saving overwrites that change.</span>
           <button
             class="link"
             type="button"
@@ -171,7 +163,7 @@ async function submit() {
           role="alert"
         >
           <AppIcon name="error" />
-          <span>Deleted in another window. It can no longer be saved.</span>
+          <span>Deleted by another user. It can no longer be saved.</span>
         </p>
 
         <div class="form__grid">

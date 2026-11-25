@@ -2,7 +2,6 @@
 import type {LabWork, Person} from '~/types/api'
 import type {Row} from '~/utils/entities'
 
-// The special operations. Each of them is a database function called by the server.
 const {api} = useApi()
 const {remember} = useOwnActions()
 

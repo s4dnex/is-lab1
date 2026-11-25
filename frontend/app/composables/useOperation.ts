@@ -30,7 +30,7 @@ export function useOperation<T>(run: () => Promise<T>) {
 
   // A result computed from data that has changed since is marked as out of date.
   // The change made by the operation itself comes back a moment after its result.
-  useChangeEvents(() => {
+  watch(useLastChange(), () => {
     if (ranAt.value && !staleSince.value && !pending.value && Date.now() - ranAt.value.getTime() > 1500) {
       staleSince.value = new Date()
     }

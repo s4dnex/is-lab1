@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The frame of every page: the menu, the state of the live connection and the notices.
-// Every change that reaches this client, made here or in another window, is announced.
+// The notices about changes are made by the store (useLiveStore), which applies the changes.
 const route = useRoute()
 const { connected, lastSync } = useLiveStatus()
-const { toasts, notify, dismiss } = useToasts()
-const { isOwn } = useOwnActions()
+const { toasts, dismiss } = useToasts()
+const TOAST_ICONS = { created: 'plus', updated: 'pencil', deleted: 'trash' } as const
 
 const links = [
   { to: '/', label: 'Labworks' },
@@ -18,18 +18,6 @@ const links = [
 function isActive(to: string): boolean {
   return to === '/' ? route.path === '/' || route.path.startsWith('/labworks') : route.path.startsWith(to)
 }
-
-// The names of created and updated objects come with the events (see useChangeEvents), so a
-// notice names them without asking the server.
-useChangeEvents((events) => {
-  if (events.length === 0) {
-    return
-  }
-  const time = formatTime(new Date())
-  for (const { root, text } of summarize(events)) {
-    notify(text, { meta: `${isOwn(root.entity, root.id) ? 'In this window' : 'In another window'} · ${time}` })
-  }
-})
 </script>
 
 <template>
@@ -83,7 +71,7 @@ useChangeEvents((events) => {
         :class="`toast--${toast.kind}`"
       >
         <span class="toast__mark">
-          <AppIcon :name="toast.kind === 'error' ? 'error' : 'alert'" />
+          <AppIcon :name="TOAST_ICONS[toast.kind]" />
         </span>
         <p class="toast__text">
           {{ toast.text }}

@@ -23,13 +23,28 @@ interface RequestOptions {
 export function useApi() {
   const baseURL = useRuntimeConfig().public.apiBase
 
-  async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  async function send<T>(path: string, options: RequestOptions): Promise<T> {
     try {
       return await $fetch<T>(path, { baseURL, ...options })
     }
     catch (error) {
       throw toApiError(error)
     }
+  }
+
+  /**
+   * Sends a request. A GET is answered from the cache (utils/queryClient) when the same path and
+   * query were asked for before and nothing has changed since, e.g. a sorting clicked back; two
+   * equal GETs on their way at once make one request. Other methods always reach the server.
+   */
+  async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    if ((options.method ?? 'GET') !== 'GET') {
+      return send<T>(path, options)
+    }
+    return queryClient.fetchQuery({
+      queryKey: [path, options.query ?? {}],
+      queryFn: () => send<T>(path, options),
+    })
   }
 
   /** Loads every page of a collection, e.g. to fill a select with existing objects. */

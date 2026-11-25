@@ -15,7 +15,6 @@ const props = defineProps<{
   page?: boolean
 }>()
 
-const { fetchAll } = useApi()
 const def = entities[props.entity]
 
 const segments = computed<Segment[]>(() => (props.row ? def.segments(props.row) : []))
@@ -51,78 +50,17 @@ function noticed() {
   }
 }
 
-// Objects that depend on this one. They are loaded once for the object; after that the change
-// events, which carry the changed objects, keep them up to date without asking the server.
-const dependents = ref<CascadeGroup[]>([])
-/** Whether `dependents` are those of the shown object, not left from another one or a failure. */
-let known = false
-let requests = 0
+// Objects that depend on this one (they are deleted together with it), worked out from every
+// object of the dependent kinds in the store. Those are asked for once, the first time a pass
+// needs them; after that the changes keep them up to date.
+const sources = Object.fromEntries((def.dependents ?? []).map(kind => [kind.entity, useAll(kind.entity)]))
 
-async function loadDependents() {
-  const request = ++requests
+const dependents = computed<CascadeGroup[]>(() => {
   const row = props.row
-  known = false
-  if (!row || !def.dependents || props.deleted) {
-    dependents.value = []
-    return
+  if (!row || !def.dependents || props.deleted || Object.values(sources).some(source => !source.loaded.value)) {
+    return []
   }
-  const cache = new Map<EntityKey, Promise<Row[]>>()
-  const load = (key: EntityKey) => {
-    if (!cache.has(key)) {
-      cache.set(key, fetchAll<Row>(entities[key].path))
-    }
-    return cache.get(key)!
-  }
-  try {
-    const groups = await findDependents(def, row.id, load)
-    if (request === requests) {
-      dependents.value = groups
-      known = true
-    }
-  }
-  catch {
-    if (request === requests) {
-      dependents.value = []
-    }
-  }
-}
-
-watch(() => props.row?.id, loadDependents, { immediate: true })
-// A deleted object has no dependents left. The mark is taken off only when another object is
-// shown, and the watch above loads its dependents.
-watch(() => Boolean(props.deleted), (deleted) => {
-  if (deleted) {
-    requests++
-    known = false
-    dependents.value = []
-  }
-})
-
-/** Kinds of objects whose changes can change the dependents. */
-const watched = new Set((def.dependents ?? []).map(kind => entities[kind.entity].event))
-
-useChangeEvents((events) => {
-  const row = props.row
-  if (!row || !def.dependents || props.deleted) {
-    return
-  }
-  // After a lost connection the missed events are unknown.
-  if (events.length === 0) {
-    loadDependents()
-    return
-  }
-  const relevant = events.filter(event => watched.has(event.entity))
-  if (relevant.length === 0) {
-    return
-  }
-  // A load still on its way may have been answered before these changes.
-  const patched = known ? patchDependents(def, row.id, dependents.value, relevant) : null
-  if (patched) {
-    dependents.value = patched
-  }
-  else {
-    loadDependents()
-  }
+  return dependentsOf(def, row.id, entity => sources[entity]!.rows.value)
 })
 
 function dependentsTitle(group: CascadeGroup): string {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The few icons of the interface, drawn with one 1.5px stroke on a 16px grid.
 defineProps<{
-  name: 'close' | 'sort' | 'sort-asc' | 'sort-desc' | 'alert' | 'error' | 'arrow' | 'chevron-left' | 'chevron-right' | 'chevron-down'
+  name: 'close' | 'sort' | 'sort-asc' | 'sort-desc' | 'alert' | 'error' | 'arrow' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'plus' | 'pencil' | 'trash'
 }>()
 </script>
 
@@ -62,6 +62,18 @@ defineProps<{
     <path
       v-else-if="name === 'chevron-down'"
       d="m3.5 6 4.5 4.5L12.5 6"
+    />
+    <path
+      v-else-if="name === 'plus'"
+      d="M8 3.25v9.5M3.25 8h9.5"
+    />
+    <path
+      v-else-if="name === 'pencil'"
+      d="M10.25 3 13 5.75 5.75 13H3v-2.75ZM8.75 4.5l2.75 2.75"
+    />
+    <path
+      v-else-if="name === 'trash'"
+      d="M2.75 4.5h10.5M6.25 4.5V2.75h3.5V4.5M4.25 4.5l.6 8.75h6.3l.6-8.75"
     />
   </svg>
 </template>

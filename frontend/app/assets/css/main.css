@@ -31,6 +31,8 @@
   --ink: #e8e6e1;
   --steel: #9aa1a8;
   --faint: #858c93;
+  --created: #8ccb9f;
+  --created-ground: #17241c;
   --alert: #f0b44c;
   --alert-ground: #2a2317;
   --danger: #e5848a;
@@ -851,7 +853,8 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
   outline: none;
 }
 
-/* ID and name stay in place when a narrow board is scrolled sideways. */
+/* ID and name stay in place when a narrow board is scrolled sideways, and the row actions stay
+   at its right edge, so they are always in reach. */
 .table .sticky {
   position: sticky;
   left: 0;
@@ -869,7 +872,11 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
 }
 
 .table .actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
   width: 1%;
+  box-shadow: inset 1px 0 0 var(--rule);
   text-align: right;
 }
 
@@ -941,10 +948,19 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
   font-weight: 600;
 }
 
-/* A row changed a moment ago: it stays lit until the pointer or the focus comes to it. */
-.table tr.is-marked td {
+/* A row created or updated a moment ago is tinted by its change, green or amber, until the
+   pointer or the focus comes to it. */
+.table tr.is-created td {
+  background: var(--created-ground);
+}
+
+.table tr.is-created .row-select {
+  color: var(--created);
+  font-weight: 600;
+}
+
+.table tr.is-updated td {
   background: var(--alert-ground);
-  border-bottom-color: transparent;
 }
 
 .table td.is-changed {
@@ -952,41 +968,16 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
   font-weight: 600;
 }
 
-/* A row deleted a moment ago stays in place, struck through, before it leaves. */
+/* A row deleted a moment ago stays in place, rose and struck through, before it leaves. */
 .table tr.is-gone {
   cursor: default;
 }
 
 .table tr.is-gone td {
-  background: var(--panel);
-  color: var(--faint);
-  text-decoration: line-through;
-  text-decoration-color: var(--faint);
-  border-bottom-color: transparent;
-}
-
-.table .row-note td {
-  height: auto;
-  padding-top: 0;
-  padding-bottom: 0.625rem;
-  background: var(--alert-ground);
-  color: var(--alert);
-  font-size: var(--text-sm);
-}
-
-.table .row-note--gone td {
-  background: var(--panel);
+  background: var(--danger-ground);
   color: var(--danger);
-}
-
-.row-note__text {
-  position: sticky;
-  left: 0.75rem;
-  padding-left: var(--id-width);
-}
-
-.table .row-note--gone .row-note__text {
-  text-decoration: none;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 60%, transparent);
 }
 
 .skeleton td span {
@@ -1269,7 +1260,6 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
 .pass__note,
 .cascade__list li,
 .result,
-.row-note__text,
 .field__note {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1681,26 +1671,33 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
   width: min(var(--pass-width), calc(100vw - 2 * var(--gutter)));
 }
 
+/* A notice takes the tint of its change, as the row it points to does. */
 .toast {
+  --tone: var(--alert);
+
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid var(--perforation);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--perforation));
   border-radius: var(--radius);
-  background: var(--raised);
+  background: color-mix(in srgb, var(--tone) 7%, var(--raised));
   box-shadow: var(--lift-toast);
+}
+
+.toast--created {
+  --tone: var(--created);
+}
+
+.toast--deleted {
+  --tone: var(--danger);
 }
 
 .toast__mark {
   display: grid;
   place-items: center;
-  background: var(--alert);
+  background: var(--tone);
   color: var(--on-light);
-}
-
-.toast--error .toast__mark {
-  background: var(--danger);
 }
 
 .toast__text {
@@ -1810,14 +1807,6 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
   .row-select {
     min-width: 0;
   }
-
-  /* When the board still scrolls sideways, the actions stay at its right edge. */
-  .table .actions {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    box-shadow: inset 1px 0 0 var(--rule);
-  }
 }
 
 @media (min-width: 1280px) and (max-width: 1599px) {
@@ -1840,12 +1829,6 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
 @media (max-width: 1099px) {
   .board-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The pass has the actions too, so the row actions give their pinned room back to the data. */
-  .table .actions {
-    position: static;
-    box-shadow: none;
   }
 
   .pass:not(.pass--page) {
@@ -1995,19 +1978,13 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
     background: var(--panel);
   }
 
-  .table tr.row-note {
-    margin-top: -0.625rem;
-    padding-top: 0;
-    border-top: 0;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  }
-
   .col-resize {
     display: none;
   }
 
   .table td,
   .table td.is-sized,
+  .table .actions,
   .table .sticky,
   .table .sticky:first-child,
   .table .fill,
@@ -2055,20 +2032,25 @@ input[type='date'].input::-webkit-calendar-picker-indicator {
     width: auto;
   }
 
-  .row-note__text {
-    padding-left: 0;
-  }
-
-  /* A card carries the states of its row: the ink mark of the chosen one, the amber of a changed
-     one and its note. */
+  /* A card carries the states of its row: the ink mark of the chosen one and the tint of a
+     created, updated or deleted one. */
   .table tr.is-selected {
     box-shadow: inset 2px 0 0 var(--ink);
   }
 
-  .table tr.is-marked,
-  .table tr.is-marked + .row-note {
+  .table tr.is-created {
+    border-color: var(--created-ground);
+    background: var(--created-ground);
+  }
+
+  .table tr.is-updated {
     border-color: var(--alert-ground);
     background: var(--alert-ground);
+  }
+
+  .table tr.is-gone {
+    border-color: var(--danger-ground);
+    background: var(--danger-ground);
   }
 }
 

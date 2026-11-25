@@ -16,72 +16,24 @@ const props = defineProps<{
 }>()
 const value = defineModel<string>({ required: true })
 
-const { fetchAll } = useApi()
 const def = entities[props.entity]
-const options = ref<Row[]>([])
-const loaded = ref(false)
+// Every object of the kind, from the store: asked for once, then kept up to date by the changes.
+const { rows: options, loaded } = useAll(props.entity)
 const vanished = ref(false)
 
-async function load() {
-  try {
-    options.value = await fetchAll<Row>(def.path)
-    rememberNames(def, options.value)
-    loaded.value = true
-    checkChosen()
-  }
-  catch {
-    options.value = []
-  }
-}
-
 /** The chosen object may have been deleted by another user. */
-function checkChosen() {
-  if (value.value && !options.value.some(option => String(option.id) === value.value)) {
+watch([options, value], () => {
+  if (loaded.value && value.value && !options.value.some(option => String(option.id) === value.value)) {
     value.value = ''
     vanished.value = true
   }
-}
+}, { immediate: true })
 
 watch(value, () => {
   if (value.value) {
     vanished.value = false
   }
 })
-
-// The options are loaded once; the change events carry the changed objects, so they are
-// applied here without asking the server again.
-useChangeEvents((events) => {
-  // After a lost connection the missed events are unknown.
-  if (events.length === 0 || !loaded.value) {
-    load()
-    return
-  }
-  let next = options.value
-  for (const event of events) {
-    if (event.entity === def.event) {
-      if (event.action === 'DELETED') {
-        next = next.filter(option => option.id !== event.id)
-      }
-      else if (event.data) {
-        next = upsertById(next, event.data)
-      }
-      else {
-        load()
-        return
-      }
-    }
-    else {
-      // An option may show a linked object, e.g. the discipline of a labwork. A deleted linked
-      // object takes the objects that refer to it along, in events of their own.
-      next = next.map(option => relink(option, event))
-    }
-  }
-  if (next !== options.value) {
-    options.value = next
-    checkChosen()
-  }
-})
-onMounted(load)
 </script>
 
 <template>
@@ -112,7 +64,7 @@ onMounted(load)
     class="field__note field__note--change"
     role="status"
   >
-    The chosen {{ def.singular.toLowerCase() }} was deleted in another window. Choose another one.
+    The chosen {{ def.singular.toLowerCase() }} was deleted by another user. Choose another one.
   </p>
   <p
     v-else-if="loaded && options.length === 0"
