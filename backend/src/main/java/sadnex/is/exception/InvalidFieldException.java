@@ -1,9 +1,5 @@
 package sadnex.is.exception;
 
-/**
- * A single request field or parameter has a value that cannot be accepted,
- * e.g. it refers to an object that does not exist.
- */
 public class InvalidFieldException extends RuntimeException {
     private final String field;
 

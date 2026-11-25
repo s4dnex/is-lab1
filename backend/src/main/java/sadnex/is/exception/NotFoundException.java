@@ -1,30 +1,27 @@
 package sadnex.is.exception;
 
-/**
- * The requested object does not exist.
- */
 public class NotFoundException extends RuntimeException {
     public NotFoundException(String message) {
         super(message);
     }
 
-    public static NotFoundException labWork(Number id) {
+    public static NotFoundException withLabWorkMessage(Number id) {
         return new NotFoundException("Lab work with id " + id + " not found");
     }
 
-    public static NotFoundException coordinates(Number id) {
+    public static NotFoundException withCoordinatesMessage(Number id) {
         return new NotFoundException("Coordinates with id " + id + " not found");
     }
 
-    public static NotFoundException discipline(Number id) {
+    public static NotFoundException withDisciplineMessage(Number id) {
         return new NotFoundException("Discipline with id " + id + " not found");
     }
 
-    public static NotFoundException person(Number id) {
+    public static NotFoundException withPersonMessage(Number id) {
         return new NotFoundException("Person with id " + id + " not found");
     }
 
-    public static NotFoundException location(Number id) {
+    public static NotFoundException withLocationMessage(Number id) {
         return new NotFoundException("Location with id " + id + " not found");
     }
 }
